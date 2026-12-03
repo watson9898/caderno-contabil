@@ -9,6 +9,14 @@ const BDO = [
   ['Valor a receber pela venda de um terreno', 'Direito'], ['ICMS pago na compra (a recuperar)', 'Direito'], ['Aplicação financeira em CDB', 'Direito'],
   ['Contas a pagar a fornecedores', 'Obrigação'], ['Salários dos empregados a pagar', 'Obrigação'], ['Impostos a recolher', 'Obrigação'],
   ['Empréstimo bancário a pagar', 'Obrigação'], ['Aluguel do mês a pagar', 'Obrigação'], ['Valor recebido adiantado de cliente (mercadoria ainda não entregue)', 'Obrigação'],
+  ['Estoque de matéria-prima', 'Bem'], ['Máquinas da fábrica', 'Bem'], ['Móveis do escritório', 'Bem'], ['Ferramentas da oficina', 'Bem'], ['Patente registrada pela empresa', 'Bem'],
+  ['Imóvel alugado a terceiros', 'Bem'], ['Material de limpeza em estoque', 'Bem'], ['Caminhão da empresa', 'Bem'], ['Embalagens em estoque', 'Bem'], ['Cofre da loja', 'Bem'],
+  ['Promissórias a receber', 'Direito'], ['Juros a receber', 'Direito'], ['Aluguéis a receber de inquilinos', 'Direito'], ['Adiantamento pago a fornecedor (mercadoria ainda não recebida)', 'Direito'],
+  ['Adiantamento de salário dado a empregado', 'Direito'], ['Dividendos a receber de outra empresa', 'Direito'], ['Depósito judicial feito pela empresa', 'Direito'],
+  ['Empréstimo concedido a outra empresa', 'Direito'], ['PIS e COFINS a recuperar', 'Direito'], ['Cheques de clientes a depositar', 'Direito'],
+  ['Aluguéis a pagar', 'Obrigação'], ['INSS a recolher', 'Obrigação'], ['FGTS a recolher', 'Obrigação'], ['Férias a pagar aos empregados', 'Obrigação'], ['13º salário a pagar', 'Obrigação'],
+  ['Dividendos a pagar aos sócios', 'Obrigação'], ['Financiamento do veículo a pagar', 'Obrigação'], ['Duplicatas a pagar', 'Obrigação'], ['Juros a pagar', 'Obrigação'],
+  ['Conta de energia a pagar', 'Obrigação'], ['Imposto de renda a pagar', 'Obrigação'], ['Aluguel recebido adiantado de inquilino', 'Obrigação'],
 ];
 topic({ id: 'pat-bdo', mod: 'm1', title: 'Patrimônio: bens, direitos e obrigações',
   lesson: `<p><b>Patrimônio</b> é o conjunto de <b>bens, direitos e obrigações</b> de uma entidade (empresa, associação, pessoa).</p>
@@ -19,7 +27,9 @@ topic({ id: 'pat-bdo', mod: 'm1', title: 'Patrimônio: bens, direitos e obrigaç
   <p class="ex">Dica de prova: termina em "a receber" → direito; termina em "a pagar" ou "a recolher" → obrigação.</p>`,
   gen(L, R) {
     if (L <= 3) {
-      const pool = L === 1 ? BDO.filter(b => !/adiantad|banc|ICMS|CDB/.test(b[0])) : BDO;
+      const pool = L === 1 ? BDO.filter(b => !/adiantad|banc|ICMS|CDB|judicial|recuperar/.test(b[0])) : BDO;
+      if (R.f() < 0.45) { const k = R.pick(['Bem', 'Direito', 'Obrigação']); const q = qualDestes(R, pool, k, k === 'Bem' ? 'um bem' : k === 'Direito' ? 'um direito' : 'uma obrigação');
+        q.hint = 'Para cada opção pergunte: a empresa tem, vai receber ou deve?'; return q; }
       const [item, k] = R.pick(pool);
       return { html: `<b>${item}</b> é:`, ans: A.choice(R, ['Bem', 'Direito', 'Obrigação'], ['Bem', 'Direito', 'Obrigação'].indexOf(k)),
         hint: 'É algo que a empresa tem (bem), tem a receber (direito) ou deve (obrigação)?',
@@ -112,18 +122,23 @@ topic({ id: 'grupos', mod: 'm1', title: 'Grupos do Balanço Patrimonial',
   <p class="rule">Regra do prazo: <b>até o fim do exercício seguinte (12 meses)</b> → circulante; depois → não circulante.</p>`,
   gen(L, R) {
     if (L <= 2) {
-      const pool = CONTAS.filter(c => ['AC', 'ANC', 'PC', 'PNC', 'PL'].includes(c[1]) && (L === 2 || !/longo|4 anos|3 anos|coligada|arte|Reserva/.test(c[0])));
+      const pool = CONTAS.filter(c => ['AC', 'ANC', 'PC', 'PNC', 'PL'].includes(c[1]) && (L === 2 || ['AC', 'PC'].includes(c[1]) || ['Imobilizado', 'Intangível', 'Capital'].includes(c[3])));
+      if (R.f() < 0.4) { const g = R.pick([...new Set(pool.map(c => c[1]))]); const q = qualDestes(R, pool, GRUPO_NOME[g], GRUPO_NOME[g].toLowerCase(), c => GRUPO_NOME[c[1]]);
+        q.html = `Qual destas contas fica no <b>${GRUPO_NOME[g]}</b>?`; q.hint = 'Tem ou deve? Vence/realiza em até 12 meses? É dos sócios?'; return q; }
       const [n, g] = R.pick(pool); const opts = ['AC', 'ANC', 'PC', 'PNC', 'PL'];
       return { html: `Em que grupo do Balanço fica a conta <b>${n}</b>?`, ans: A.choice(R, opts.map(o => GRUPO_NOME[o]), opts.indexOf(g)), hint: 'Tem ou deve? Se tem: vira dinheiro em até 12 meses? Se deve: vence em até 12 meses? É dos sócios?',
         steps: [`${n} → <b>${GRUPO_NOME[g]}</b>`] };
     }
     if (L === 3) {
-      const pool = CONTAS.filter(c => c[1] === 'ANC'); const [n, , , sub] = R.pick(pool); const subs = ['Realizável a longo prazo', 'Investimentos', 'Imobilizado', 'Intangível'];
+      const pool = CONTAS.filter(c => c[1] === 'ANC'); const subs = ['Realizável a longo prazo', 'Investimentos', 'Imobilizado', 'Intangível'];
+      if (R.f() < 0.4) { const sb = R.pick(subs); const q = qualDestes(R, pool, sb, sb, c => c[3]); q.html = `Qual destas contas fica em <b>${sb}</b> (Ativo não circulante)?`;
+        q.hint = 'Recebe depois de 12 meses → RLP. Participação ou bem fora da atividade → Investimentos. Bem físico de uso → Imobilizado. Sem corpo físico → Intangível.'; return q; }
+      const [n, , , sub] = R.pick(pool);
       return { html: `<b>${n}</b> fica em qual subgrupo do Ativo não circulante?`, ans: A.choice(R, subs, subs.indexOf(sub)), hint: 'Vai receber depois de 12 meses? Participação ou bem sem uso na atividade? Bem físico de uso? Bem sem corpo físico?',
         steps: [`${n} → <b>${sub}</b>`] };
     }
     if (L === 4) {
-      const prazo = R.pick([3, 6, 10, 11, 14, 18, 24, 30]), tipo = R.pick(['Empréstimo bancário a pagar', 'Duplicata a receber']);
+      const prazo = R.i(1, 40), tipo = R.pick(['Empréstimo bancário a pagar', 'Duplicata a receber', 'Financiamento de máquina a pagar', 'Nota promissória a receber', 'Tributo parcelado a pagar', 'Título a receber de cliente', 'Debênture emitida a pagar']);
       const g = tipo.includes('pagar') ? (prazo <= 12 ? 'Passivo circulante' : 'Passivo não circulante') : (prazo <= 12 ? 'Ativo circulante' : 'Ativo não circulante (realizável a longo prazo)');
       const opts = ['Ativo circulante', 'Ativo não circulante (realizável a longo prazo)', 'Passivo circulante', 'Passivo não circulante'];
       return { html: `${tipo} que vence daqui a <b>${prazo} meses</b> (balanço de 31/12). Onde classificar?`, ans: A.choice(R, opts, opts.indexOf(g)), hint: 'Até 12 meses (fim do exercício seguinte) → circulante.', steps: [`${prazo} meses ${prazo <= 12 ? '≤' : '&gt;'} 12 → <b>${g}</b>`] };
@@ -152,12 +167,17 @@ topic({ id: 'natureza', mod: 'm1', title: 'Natureza das contas (devedora × cred
   gen(L, R) {
     if (L <= 3) {
       const pool = L === 1 ? CONTAS.filter(c => ['AC', 'ANC', 'PC', 'PNC', 'PL'].includes(c[1])) : L === 2 ? CONTAS : REDUTORAS;
+      if (R.f() < 0.4) { const nat = R.pick(['D', 'C']), lista = L === 3 ? CONTAS.concat(REDUTORAS) : pool, nn = nat === 'D' ? 'devedora' : 'credora';
+        const q = qualDestes(R, lista, nn, '', c => c[2] === 'D' ? 'devedora' : 'credora'); q.html = `Qual destas contas tem natureza <b>${nn}</b>?`;
+        q.hint = 'Ativo e despesa → devedora; passivo, PL e receita → credora; redutora → o contrário do grupo.'; return q; }
       const [n, g, nat] = R.pick(pool);
       return { html: `A conta <b>${n}</b> tem natureza:`, ans: A.choice(R, ['Devedora', 'Credora'], nat === 'D' ? 0 : 1),
         hint: L === 3 ? 'Conta redutora: natureza contrária à do grupo onde aparece.' : 'Ativo e despesa → devedora. Passivo, PL e receita → credora.',
         steps: [L === 3 ? `É redutora (${REDUTORAS.find(r => r[0] === n)[3]}): natureza contrária ao grupo.` : `${n} é ${GRUPO_NOME[g]}.`, `Resposta: <b>${nat === 'D' ? 'Devedora' : 'Credora'}</b>`] };
     }
     if (L === 4) {
+      if (R.f() < 0.5) { const q = qualDestes(R, REDUTORAS.map(r => [r[0], 'redutora']).concat(CONTAS.map(c => [c[0], 'conta normal (não redutora)'])), 'redutora', 'uma conta redutora (retificadora)');
+        q.hint = 'Redutora é a que diminui o saldo de outra conta: acumuladas, perdas estimadas, capital a integralizar, devoluções, abatimentos...'; return q; }
       const [n, g, , why] = R.pick(REDUTORAS); const opts = ['Ativo', 'Passivo', 'Patrimônio líquido', 'Resultado (receita)'];
       const k = g === 'AC' || g === 'ANC' ? 0 : g === 'PC' ? 1 : g === 'PL' ? 2 : 3;
       return { html: `A conta redutora <b>${n}</b> aparece em qual grupo?`, ans: A.choice(R, opts, k), hint: 'Pense em qual conta ela diminui.', steps: [`${n} ${why}.`, `Resposta: <b>${opts[k]}</b>`] };
@@ -179,23 +199,31 @@ topic({ id: 'fatos', mod: 'm1', title: 'Fatos contábeis: permutativos, modifica
   <li><b>Modificativo diminutivo</b>: <b>diminui</b> o PL (despesa). Ex.: pagamento de aluguel do mês.</li>
   <li><b>Misto</b>: permutação + receita ou despesa juntas. Ex.: pagar uma dívida <b>com juros</b>; receber de cliente <b>com desconto</b>.</li></ul>
   <p class="ex">Ato administrativo (contratar alguém, assinar contrato) <b>não</b> muda o patrimônio: não é fato contábil.</p>`,
-  gen: quiz([
-    [1, 'Compra de mercadorias à vista é fato:', 'Permutativo', 'Modificativo aumentativo', 'Modificativo diminutivo', 'Misto', 'Sai caixa e entra estoque do mesmo valor: o PL não muda.'],
-    [1, 'Pagamento do aluguel do mês é fato:', 'Modificativo diminutivo', 'Permutativo', 'Modificativo aumentativo', 'Misto', 'É uma despesa: diminui o PL.'],
-    [1, 'Prestação de serviço recebida à vista é fato:', 'Modificativo aumentativo', 'Permutativo', 'Modificativo diminutivo', 'Misto', 'É receita: aumenta o PL.'],
-    [2, 'Pagamento de duplicata a fornecedor com juros é fato:', 'Misto (diminutivo)', 'Permutativo', 'Modificativo aumentativo', 'Misto (aumentativo)', 'Baixa a dívida (permuta) e paga juros (despesa).'],
-    [2, 'Recebimento de cliente com juros de atraso é fato:', 'Misto (aumentativo)', 'Misto (diminutivo)', 'Permutativo', 'Modificativo diminutivo', 'Recebe o crédito (permuta) e ganha juros (receita).'],
-    [2, 'Obtenção de empréstimo bancário é fato:', 'Permutativo', 'Modificativo aumentativo', 'Misto', 'Não é fato contábil', 'Entra dinheiro (ativo) e nasce a dívida (passivo): o PL não muda.'],
-    [3, 'Contratação de um novo funcionário (ainda sem trabalhar) é:', 'Ato administrativo, não é fato contábil', 'Fato permutativo', 'Fato modificativo diminutivo', 'Fato misto', 'Nada mudou no patrimônio ainda.'],
-    [3, 'Recebimento de cliente com desconto concedido é fato:', 'Misto (diminutivo)', 'Misto (aumentativo)', 'Permutativo', 'Modificativo aumentativo', 'Recebe o crédito e concede desconto (despesa).'],
-    [3, 'Depreciação do mês de um veículo é fato:', 'Modificativo diminutivo', 'Permutativo', 'Misto', 'Ato administrativo', 'Registra despesa de depreciação: diminui o PL.'],
-    [4, 'Integralização de capital em dinheiro pelos sócios:', 'Aumenta ativo e PL; não é receita', 'É receita da empresa', 'É fato permutativo entre ativos', 'Diminui o passivo', 'Entra caixa e aumenta o capital social (PL), mas capital não é receita.'],
-    [4, 'Pagamento de salários que já estavam registrados em "Salários a pagar":', 'Permutativo (diminui ativo e passivo)', 'Modificativo diminutivo', 'Misto', 'Modificativo aumentativo', 'A despesa já foi reconhecida antes; agora só baixa a dívida com o caixa.'],
-    [4, 'Venda de mercadoria com lucro (registrando receita e CMV) é fato:', 'Misto (aumentativo)', 'Permutativo', 'Modificativo diminutivo', 'Ato administrativo', 'Troca estoque por dinheiro/clientes e gera lucro: misto aumentativo.'],
-    [5, 'Qual operação NÃO altera o total do ativo?', 'Compra de mercadoria à vista', 'Compra de mercadoria a prazo', 'Pagamento de fornecedor', 'Empréstimo obtido', 'À vista: um ativo sobe e outro desce do mesmo valor.'],
-    [5, 'Qual operação diminui ativo e passivo ao mesmo tempo, sem mexer no PL?', 'Pagamento de dívida sem juros', 'Pagamento de aluguel', 'Compra a prazo', 'Recebimento de cliente', 'Sai caixa e some a dívida: permutativo diminutivo de ativo e passivo.'],
-    [5, 'Qual operação aumenta ativo e passivo ao mesmo tempo?', 'Compra de veículo a prazo', 'Venda à vista', 'Pagamento de fornecedor', 'Depreciação', 'Entra o veículo e nasce o financiamento.'],
-  ], 'O PL mudou? Não → permutativo. Só aumentou/diminuiu → modificativo. As duas coisas juntas → misto.'),
+  gen(L, R) {
+    const dica = 'O PL mudou? Não → permutativo. Só receita ou só despesa → modificativo. Troca + receita/despesa → misto. Nada mudou → ato administrativo.';
+    if (R.f() < 0.3) return teoria({ q: [], ...BANCO_FATOS }, dica)(L, R);
+    if (L <= 3) {
+      const tipos = L === 1 ? ['P', 'MA', 'MD'] : L === 2 ? ['P', 'MA', 'MD', 'XA', 'XD'] : ['P', 'MA', 'MD', 'XA', 'XD', 'AD'];
+      const pool = FATOS.filter(f => tipos.includes(f[1]));
+      if (R.f() < 0.4) { const t = R.pick(tipos); const q = qualDestes(R, pool, FATO_NOME[t], t === 'AD' ? 'ato administrativo (não é fato contábil)' : 'fato ' + FATO_NOME[t].toLowerCase(), x => FATO_NOME[x[1]]); q.html = q.html.replace('itens', 'acontecimentos'); q.hint = dica; return q; }
+      const [d, t] = R.pick(pool); const opts = L === 1 ? tipos : R.shuffle(tipos.filter(x => x !== t)).slice(0, 3).concat([t]);
+      return { html: `<b>${d}</b>. Como se classifica?`, ans: A.choice(R, opts.map(x => FATO_NOME[x]), opts.indexOf(t)), hint: dica,
+        steps: [`${d}: ${FATO_POR_QUE[t]}.`, `Resposta: <b>${FATO_NOME[t]}</b>`] };
+    }
+    if (L === 4) {
+      const [d, , a, p, pl] = R.pick(FATOS), fmt = (x, y, z) => `Ativo ${x} · Passivo ${y} · PL ${z}`, S = ['↑', '↓', '='];
+      const todos = []; for (const x of S) for (const y of S) for (const z of S) if (x + y + z !== a + p + pl) todos.push([x, y, z, (x !== a) + (y !== p) + (z !== pl)]);
+      const errados = R.shuffle(todos.filter(c => c[3] === 1)).slice(0, 2).concat(R.shuffle(todos.filter(c => c[3] > 1)).slice(0, 1));
+      return { html: `<b>${d}</b>. Qual o efeito no patrimônio? (↑ aumenta, ↓ diminui, = não muda)`, ans: A.choice(R, [fmt(a, p, pl), ...errados.map(c => fmt(c[0], c[1], c[2]))], 0),
+        hint: 'Escreva o que entra e o que sai em cada lado. O PL só muda se houver receita, despesa, ganho, perda ou capital dos sócios.',
+        steps: [`${d}.`, `Resposta: <b>${fmt(a, p, pl)}</b>`] };
+    }
+    const pl0 = money(R, 80000, 300000, 1000), evs = R.shuffle(FATOS.filter(f => ['P', 'MA', 'MD', ''].includes(f[1]))).slice(0, 4).map(f => [f[0], f[4], money(R, 500, 15000, 100)]);
+    const ef = e => e[1] === '↑' ? e[2] : e[1] === '↓' ? -e[2] : 0, fim = pl0 + soma(evs.map(ef));
+    return { html: `O PL da empresa era ${brl(pl0)}. No mês aconteceu:${tab(evs.map(e => [e[0], brl(e[2])]))}Qual o PL no fim do mês?`, ans: A.num(fim),
+      hint: 'Só mexem no PL as receitas, as despesas e o capital dos sócios. Trocas entre contas não mudam o PL.',
+      steps: evs.map(e => `${e[0]}: ${e[1] === '=' ? 'não muda o PL' : (e[1] === '↑' ? '+ ' : '− ') + brl(e[2])}`).concat([`PL = <b>${brl(fim)}</b>`]) };
+  },
   guia: { f: [['troca entre contas, PL igual', 'Permutativo', 'compras, pagamentos e recebimentos sem juros'], ['só receita', 'Modificativo aumentativo', 'PL aumenta'], ['só despesa', 'Modificativo diminutivo', 'PL diminui'],
     ['troca + receita ou despesa', 'Misto', 'pagamento/recebimento com juros ou desconto'], ['não muda o patrimônio', 'Ato administrativo', 'contratar, assinar contrato, avalizar']],
     how: 'Pergunte: o PL mudou? Depois: houve também troca entre contas? As duas respostas escolhem a linha.',
@@ -210,23 +238,7 @@ topic({ id: 'estrutura', mod: 'm1', title: 'Estrutura Conceitual (CPC 00)',
   <li><b>Pressuposto básico</b>: <b>continuidade</b> — a entidade vai continuar operando no futuro previsível.</li>
   <li><b>Ativo</b>: recurso econômico presente <b>controlado</b> pela entidade como resultado de eventos passados. <b>Passivo</b>: obrigação presente de transferir um recurso econômico como resultado de eventos passados. <b>PL</b>: interesse residual nos ativos depois de deduzidos os passivos.</li>
   <li><b>Regime de competência</b>: receitas e despesas são reconhecidas quando acontecem, não quando o dinheiro entra ou sai.</li></ul>`,
-  gen: quiz([
-    [1, 'São características qualitativas FUNDAMENTAIS:', 'Relevância e representação fidedigna', 'Comparabilidade e tempestividade', 'Verificabilidade e compreensibilidade', 'Prudência e custo', 'O CPC 00 define só duas fundamentais.'],
-    [1, 'O pressuposto básico das demonstrações contábeis é:', 'Continuidade', 'Prudência', 'Custo histórico', 'Materialidade', 'Presume-se que a entidade continuará operando.'],
-    [1, 'Os usuários primários do relatório financeiro são:', 'Investidores e credores, existentes e potenciais', 'Apenas a Receita Federal', 'Somente os administradores', 'Os empregados e o sindicato', 'O objetivo é atender quem fornece recursos à entidade.'],
-    [2, 'Comparabilidade, verificabilidade, tempestividade e compreensibilidade são:', 'Características qualitativas de melhoria', 'Características fundamentais', 'Pressupostos básicos', 'Elementos das demonstrações', 'Elas melhoram a utilidade de uma informação já relevante e fidedigna.'],
-    [2, 'A materialidade é um aspecto da:', 'Relevância', 'Tempestividade', 'Compreensibilidade', 'Continuidade', 'Informação material é a que pode influenciar decisões: aspecto da relevância.'],
-    [2, 'Para a representação fidedigna, a informação deve ser:', 'Completa, neutra e livre de erro', 'Rápida, barata e resumida', 'Comparável e verificável', 'Conservadora e pessimista', 'Esses são os três atributos da representação fidedigna.'],
-    [3, 'Ativo, pela Estrutura Conceitual, é:', 'Recurso econômico presente controlado pela entidade, resultado de eventos passados', 'Todo bem de propriedade jurídica da empresa', 'Qualquer valor a receber no futuro', 'Recurso que certamente gerará lucro', 'O critério é CONTROLE, não propriedade jurídica.'],
-    [3, 'Passivo é:', 'Obrigação presente de transferir recurso econômico, resultado de eventos passados', 'Qualquer gasto futuro planejado', 'Toda despesa do exercício', 'O capital investido pelos sócios', 'Precisa ser obrigação PRESENTE, vinda de evento passado.'],
-    [3, 'Patrimônio líquido é:', 'O interesse residual nos ativos após deduzir os passivos', 'A soma de todas as receitas', 'O valor de mercado das ações', 'O saldo do caixa', 'PL = Ativo − Passivo.'],
-    [4, 'Uma informação dada tarde demais para influenciar a decisão fere a:', 'Tempestividade', 'Verificabilidade', 'Neutralidade', 'Continuidade', 'Tempestividade = ter a informação a tempo.'],
-    [4, 'Prudência, na Estrutura Conceitual, serve para apoiar a:', 'Neutralidade', 'Tempestividade', 'Comparabilidade', 'Materialidade', 'Prudência é cautela nos julgamentos sob incerteza, apoiando a neutralidade (sem subestimar nem superestimar de propósito).'],
-    [4, 'Reconhecer a receita no mês em que o serviço foi prestado, mesmo recebendo depois, segue o:', 'Regime de competência', 'Regime de caixa', 'Princípio do custo histórico', 'Pressuposto da continuidade', 'Competência: registra no período em que o fato ocorre.'],
-    [5, 'Veículo usado pela empresa por arrendamento, controlado por ela, mas de propriedade do banco:', 'Pode ser ativo da empresa, pois o critério é controle', 'Nunca é ativo, pois não é propriedade', 'É passivo da empresa', 'É despesa antecipada obrigatoriamente', 'Essência sobre a forma: o que importa é o controle dos benefícios.'],
-    [5, 'Duas empresas usam o mesmo método contábil para que o usuário possa compará-las. Isso atende à:', 'Comparabilidade', 'Relevância', 'Tempestividade', 'Continuidade', 'Comparabilidade permite identificar semelhanças e diferenças.'],
-    [5, 'Se a empresa vai encerrar as atividades, o pressuposto que deixa de valer é:', 'Continuidade', 'Competência', 'Materialidade', 'Verificabilidade', 'Sem continuidade, os ativos passam a ser avaliados por valor de liquidação.'],
-  ], 'Lembre: 2 fundamentais (relevância, representação fidedigna), 4 de melhoria e 1 pressuposto (continuidade).'),
+  gen: teoria(BANCO_ESTRUTURA, 'Lembre: 2 fundamentais (relevância, representação fidedigna), 4 de melhoria (CVTC), 1 pressuposto (continuidade). Ativo = controle; passivo = obrigação presente.'),
   guia: { f: [['relevância + representação fidedigna', 'características fundamentais', 'as duas mais importantes'], ['comparabilidade, verificabilidade, tempestividade, compreensibilidade', 'características de melhoria', '"CVTC"'],
     ['continuidade', 'pressuposto básico', 'a empresa vai continuar operando'], ['materialidade', 'aspecto da relevância', 'pode influenciar a decisão'], ['completa, neutra, livre de erro', 'representação fidedigna', 'retrata a realidade'],
     ['recurso presente controlado, evento passado', 'Ativo', 'critério é controle'], ['obrigação presente, evento passado', 'Passivo', 'transferir recurso econômico'], ['A − P', 'PL (interesse residual)', 'sobra para os donos']],
@@ -246,21 +258,29 @@ topic({ id: 'debcred', mod: 'm2', title: 'Débito e crédito: quando aumenta, qu
     const pool = L === 1 ? CONTAS.filter(c => ['AC', 'ANC'].includes(c[1])) : L === 2 ? CONTAS.filter(c => ['PC', 'PNC', 'PL'].includes(c[1])) : CONTAS;
     if (L <= 3) {
       const [n, , nat] = R.pick(pool); const up = R.f() < 0.5;
+      if (R.f() < 0.45) { const lado = R.pick(['debitada', 'creditada']), sobe = (lado === 'debitada') === (nat === 'D');
+        return { html: `A conta <b>${n}</b> foi <b>${lado}</b>. O saldo dela:`, ans: A.choice(R, ['Aumentou', 'Diminuiu'], sobe ? 0 : 1), hint: 'A conta aumenta do lado da sua natureza.',
+          steps: [`${n} tem natureza ${nat === 'D' ? 'devedora' : 'credora'}.`, `${lado === 'debitada' ? 'Débito' : 'Crédito'} ${sobe ? 'no lado da natureza → <b>aumentou</b>' : 'no lado contrário → <b>diminuiu</b>'}`] }; }
       const k = (nat === 'D') === up ? 0 : 1;
       return { html: `Para <b>${up ? 'aumentar' : 'diminuir'}</b> a conta <b>${n}</b>, lançamos:`, ans: A.choice(R, ['Débito', 'Crédito'], k), hint: 'Qual a natureza da conta? Ela aumenta do lado da natureza.',
         steps: [`${n} tem natureza ${nat === 'D' ? 'devedora' : 'credora'}.`, `${up ? 'Aumentar' : 'Diminuir'} → <b>${k ? 'Crédito' : 'Débito'}</b>`] };
     }
     if (L === 4) {
+      if (R.f() < 0.5) { const [ev, conta, lado, v] = R.pick(EVENTOS_RED), val = money(R, 300, 20000, 100);
+        return { html: `${ev} (${brl(val)}). A conta <b>${conta}</b> é:`, ans: A.choice(R, ['Debitada', 'Creditada'], lado === 'D' ? 0 : 1), hint: 'Ache a natureza da redutora e veja se ela aumentou ou diminuiu.',
+          steps: [v, `Resposta: <b>${lado === 'D' ? 'Debitada' : 'Creditada'}</b>`] }; }
       const [n, , nat] = R.pick(REDUTORAS.filter(r => r[1] !== 'REC')); const up = R.f() < 0.5; const k = (nat === 'D') === up ? 0 : 1;
       return { html: `Para <b>${up ? 'aumentar' : 'diminuir'}</b> a conta redutora <b>${n}</b>, lançamos:`, ans: A.choice(R, ['Débito', 'Crédito'], k), hint: 'Redutora tem natureza contrária ao grupo. Ela aumenta do lado da própria natureza.',
         steps: [`${n} é ${nat === 'D' ? 'devedora' : 'credora'}.`, `Resposta: <b>${k ? 'Crédito' : 'Débito'}</b>`] };
     }
-    const ev = R.pick([['Pagou fornecedor em dinheiro', 'Caixa', 'Crédito', 'saiu dinheiro: ativo diminui'], ['Recebeu de cliente em dinheiro', 'Clientes', 'Crédito', 'o direito acabou: ativo diminui'],
-      ['Pagou fornecedor em dinheiro', 'Fornecedores', 'Débito', 'a dívida acabou: passivo diminui'], ['Comprou mercadoria a prazo', 'Fornecedores', 'Crédito', 'nasceu uma dívida: passivo aumenta'],
-      ['Vendeu serviço à vista', 'Receita de serviços', 'Crédito', 'receita aumenta com crédito'], ['Pagou o aluguel do mês', 'Despesa de aluguel', 'Débito', 'despesa aumenta com débito'],
-      ['Tomou empréstimo no banco', 'Bancos conta movimento', 'Débito', 'entrou dinheiro no banco'], ['Sócios integralizaram capital em dinheiro', 'Capital social', 'Crédito', 'PL aumenta com crédito']]);
-    return { html: `Operação: <b>${ev[0]}</b>. Nesse lançamento, a conta <b>${ev[1]}</b> é:`, ans: A.choice(R, ['Debitada', 'Creditada'], ev[2] === 'Débito' ? 0 : 1),
-      hint: 'A conta aumentou ou diminuiu? Qual é a natureza dela?', steps: [`${ev[1]}: ${ev[3]}.`, `Resposta: <b>${ev[2] === 'Débito' ? 'Debitada' : 'Creditada'}</b>`] };
+    const [ev, d, c] = R.pick(EVENTOS), val = money(R, 300, 30000, 100);
+    if (R.f() < 0.4) { const lado = R.pick(['debitada', 'creditada']), certa = lado === 'debitada' ? d : c;
+      const outras = R.shuffle([...new Set(EVENTOS.flatMap(e => [e[1], e[2]]))].filter(x => x !== d && x !== c)).slice(0, 2);
+      return { html: `Operação: <b>${ev}</b> (${brl(val)}). Qual conta é <b>${lado}</b>?`, ans: A.choice(R, [certa, lado === 'debitada' ? c : d, ...outras], 0),
+        hint: 'Liste as contas que mudaram e veja, para cada uma, se aumentou ou diminuiu.', steps: [`D – ${d}`, `C – ${c}`, `Resposta: <b>${certa}</b>`] }; }
+    const conta = R.f() < 0.5 ? d : c, deb = conta === d;
+    return { html: `Operação: <b>${ev}</b> (${brl(val)}). Nesse lançamento, a conta <b>${conta}</b> é:`, ans: A.choice(R, ['Debitada', 'Creditada'], deb ? 0 : 1),
+      hint: 'A conta aumentou ou diminuiu? Qual é a natureza dela?', steps: [`Lançamento: D – ${d} / C – ${c}`, `Resposta: <b>${deb ? 'Debitada' : 'Creditada'}</b>`] };
   },
   guia: { f: [['Ativo ↑', 'Débito', 'entrou bem ou direito'], ['Ativo ↓', 'Crédito', 'saiu bem ou direito'], ['Passivo ↑', 'Crédito', 'nova dívida'], ['Passivo ↓', 'Débito', 'dívida paga'],
     ['PL ↑', 'Crédito', 'capital, lucro'], ['Receita', 'Crédito', 'sempre que reconhece receita'], ['Despesa', 'Débito', 'sempre que reconhece despesa']],
@@ -279,6 +299,26 @@ const EVENTOS = [
   ['Pagamento antecipado de seguro anual', 'Seguros a vencer', 'Caixa'], ['Apropriação do seguro do mês', 'Despesa de seguros', 'Seguros a vencer'],
   ['Cliente pagou adiantado por mercadoria que será entregue depois', 'Caixa', 'Adiantamento de clientes'], ['Juros recebidos em dinheiro', 'Caixa', 'Receita de juros'],
   ['Conta de energia do mês paga pelo banco', 'Despesa de energia', 'Bancos conta movimento'], ['Constituição de perdas estimadas com clientes', 'Despesa com PECLD', 'PECLD'],
+  ['Compra de computador à vista', 'Computadores e periféricos', 'Caixa'], ['Serviço prestado recebido por depósito bancário', 'Bancos conta movimento', 'Receita de serviços'],
+  ['Recolhimento do INSS em dinheiro', 'INSS a recolher', 'Caixa'], ['Conta de telefone do mês paga em dinheiro', 'Despesa de telefone', 'Caixa'],
+  ['Propaganda do mês, a pagar no mês seguinte', 'Despesa de propaganda', 'Contas a pagar'], ['Saque no banco para o caixa', 'Caixa', 'Bancos conta movimento'],
+  ['Pagamento do principal de empréstimo pelo banco', 'Empréstimos a pagar', 'Bancos conta movimento'], ['Aplicação financeira feita pelo banco', 'Aplicações financeiras', 'Bancos conta movimento'],
+  ['Rendimento creditado na própria aplicação', 'Aplicações financeiras', 'Receita financeira'], ['Compra de software à vista', 'Softwares', 'Caixa'],
+  ['Adiantamento pago a fornecedor', 'Adiantamento a fornecedores', 'Caixa'], ['Comissões de vendedores do mês, a pagar', 'Despesa de comissões', 'Comissões a pagar'],
+  ['Aluguel do mês recebido de sala alugada a terceiros', 'Caixa', 'Receita de aluguéis'], ['Baixa de cliente incobrável contra a PECLD', 'PECLD', 'Clientes'],
+  ['Amortização mensal do software', 'Despesa de amortização', 'Amortização acumulada'], ['Dividendos declarados aos sócios', 'Lucros acumulados', 'Dividendos a pagar'],
+  ['Pagamento de dividendos pelo banco', 'Dividendos a pagar', 'Bancos conta movimento'], ['Juros do empréstimo do mês, a pagar', 'Despesa de juros', 'Juros a pagar'],
+  ['Material de expediente comprado à vista para uso imediato', 'Despesa de material de expediente', 'Caixa'], ['Venda de serviços com cheque recebido', 'Caixa', 'Receita de serviços'],
+];
+// operações com contas redutoras: [operação, conta, lado, porquê]
+const EVENTOS_RED = [
+  ['Depreciação do mês', 'Depreciação acumulada', 'C', 'Redutora credora aumentando → crédito.'], ['Constituição da PECLD', 'PECLD', 'C', 'Redutora credora aumentando → crédito.'],
+  ['Baixa de cliente incobrável contra a PECLD', 'PECLD', 'D', 'A PECLD é usada (diminui) → débito.'], ['Recompra de ações da própria empresa', 'Ações em tesouraria', 'D', 'Redutora devedora do PL aumentando → débito.'],
+  ['Subscrição de capital pelos sócios, ainda não paga', 'Capital a integralizar', 'D', 'Redutora devedora aumentando → débito.'], ['Sócios integralizam o capital subscrito em dinheiro', 'Capital a integralizar', 'C', 'Redutora devedora diminuindo → crédito.'],
+  ['Apropriação dos juros do mês de um empréstimo', 'Encargos financeiros a transcorrer', 'C', 'Os encargos a transcorrer diminuem → crédito.'], ['Prejuízo do exercício transferido para o PL', 'Prejuízos acumulados', 'D', 'Redutora devedora aumentando → débito.'],
+  ['Compensação de prejuízos acumulados com reservas', 'Prejuízos acumulados', 'C', 'Redutora devedora diminuindo → crédito.'], ['Amortização mensal do intangível', 'Amortização acumulada', 'C', 'Redutora credora aumentando → crédito.'],
+  ['Venda de máquina usada: baixa da depreciação acumulada dela', 'Depreciação acumulada', 'D', 'A redutora é zerada (diminui) → débito.'], ['Exaustão do mês de uma jazida', 'Exaustão acumulada', 'C', 'Redutora credora aumentando → crédito.'],
+  ['Reversão de PECLD que não foi necessária', 'PECLD', 'D', 'A PECLD diminui → débito.'], ['Venda de ações em tesouraria ao custo de compra', 'Ações em tesouraria', 'C', 'Redutora devedora diminuindo → crédito.'],
 ];
 topic({ id: 'lanc', mod: 'm2', title: 'Lançamentos contábeis (partidas dobradas)',
   lesson: `<p>Lançar é dizer <b>qual conta é debitada</b> e <b>qual é creditada</b>. Roteiro:</p>
@@ -375,8 +415,16 @@ topic({ id: 'competencia', mod: 'm2', title: 'Regime de competência × regime d
   gen(L, R) {
     const mes = R.pick(['março', 'maio', 'agosto', 'outubro']); const prox = { março: 'abril', maio: 'junho', agosto: 'setembro', outubro: 'novembro' }[mes];
     if (L === 1) {
-      const c = R.pick([[`Serviço prestado em ${mes} e recebido em ${prox}`, `Em ${mes}`, `Em ${prox}`], [`Salário de ${mes} pago no 5º dia útil de ${prox}`, `Em ${mes}`, `Em ${prox}`], [`Aluguel de ${prox} pago adiantado em ${mes}`, `Em ${prox}`, `Em ${mes}`]]);
-      return { html: `${c[0]}. Pelo regime de <b>competência</b>, quando é reconhecido?`, ans: A.choice(R, [c[1], c[2], 'Metade em cada mês'], 0), hint: 'Competência = quando o fato acontece (serviço prestado, trabalho feito, período de uso).', steps: [`Resposta: <b>${c[1]}</b>`] };
+      const MS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'], k = R.i(0, 11), m = MS[k], p = MS[(k + 1) % 12] + (k === 11 ? ' do ano seguinte' : '');
+      // [situação, mês do fato (competência), mês do dinheiro (caixa)]
+      const c = R.pick([[`Serviço prestado em ${m} e recebido em ${p}`, m, p], [`Salário de ${m} pago no 5º dia útil de ${p}`, m, p], [`Aluguel de ${p} pago adiantado em ${m}`, p, m],
+        [`Venda de mercadoria feita em ${m} para receber em ${p}`, m, p], [`Energia consumida em ${m}, conta paga em ${p}`, m, p], [`Cliente pagou em ${m} por serviço que será prestado em ${p}`, p, m],
+        [`Comissão sobre as vendas de ${m}, paga ao vendedor em ${p}`, m, p], [`Juros de ${m} de um empréstimo, pagos em ${p}`, m, p], [`Honorários do contador referentes a ${m}, pagos em ${p}`, m, p],
+        [`Seguro do mês de ${p} pago em ${m}`, p, m], [`Aluguel de ${m} recebido do inquilino em ${p}`, m, p], [`Assinatura de software de ${p} paga em ${m}`, p, m]]);
+      const caixa = R.f() < 0.3, cert = caixa ? c[2] : c[1], err = caixa ? c[1] : c[2];
+      return { html: `${c[0]}. Pelo regime de <b>${caixa ? 'caixa' : 'competência'}</b>, em que mês é reconhecido?`, ans: A.choice(R, [`Em ${cert}`, `Em ${err}`, 'Metade em cada mês'], 0),
+        hint: caixa ? 'Caixa = quando o dinheiro entra ou sai.' : 'Competência = quando o fato acontece (serviço prestado, trabalho feito, período de uso).',
+        steps: [caixa ? `O dinheiro movimentou em ${c[2]}.` : `O fato gerador aconteceu em ${c[1]}.`, `Resposta: <b>Em ${cert}</b>`] };
     }
     const av = money(R, 2000, 20000), ap = money(R, 2000, 20000), rec = money(R, 1000, 15000);
     if (L === 2) return { html: `Em ${mes}: vendas à vista ${brl(av)}; vendas a prazo ${brl(ap)}; recebimento de vendas de meses anteriores ${brl(rec)}. Receita de ${mes} pela <b>competência</b>?`, ans: A.num(av + ap),
@@ -404,7 +452,7 @@ topic({ id: 'antecipadas', mod: 'm2', title: 'Despesas antecipadas e receitas di
   <p class="ex">Seguro de 12 meses por R$ 12.000 contratado em 1º/10: em 31/12 passaram 3 meses → despesa = 3.000; a vencer = 9.000.</p>`,
   gen(L, R) {
     const meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-    const m = R.i(2, 11), usados = 13 - m, vig = L >= 4 ? R.pick([12, 24]) : 12, mensal = money(R, 100, 2000, 50), val = mensal * vig;
+    const m = R.i(2, 11), usados = 13 - m, vig = L >= 4 ? R.pick([12, 24]) : L === 1 ? R.pick([3, 4, 5, 6, 8, 9, 10, 12, 18, 24, 36]) : 12, mensal = money(R, 100, 2000, 50), val = mensal * vig;
     if (L === 1) return { html: `Seguro de ${vig} meses pago por ${brl(val)}. Qual a despesa de cada mês?`, ans: A.num(mensal), hint: 'Divida pelo número de meses de vigência.', steps: [`${brl(val)} ÷ ${vig} = <b>${brl(mensal)}</b>`] };
     if (L === 2) return { html: `Seguro de 12 meses pago por ${brl(val)} com início em 1º de ${meses[m - 1]}. Qual a despesa de seguro até 31/12 desse ano?`, ans: A.num(mensal * usados),
       hint: `Conte os meses de ${meses[m - 1]} até dezembro.`, steps: [`Meses usados: ${usados}`, `${brl(mensal)} × ${usados} = <b>${brl(mensal * usados)}</b>`] };

@@ -63,7 +63,7 @@ topic({ id: 'rentab', mod: 'm7', title: 'Rentabilidade: margens, ROA e ROE',
     if (L === 2) return { html: html + ' Giro do ativo (2 casas)?', ans: A.num(r2(RL / AT)), hint: 'RL ÷ AT.', steps: [`${brl(RL)} ÷ ${brl(AT)} = <b>${num(RL / AT)}</b>`] };
     if (L === 3) return { html: html + ' ROA (%, 2 casas)?', ans: A.num(r2(LL / AT * 100)), hint: 'LL ÷ AT × 100.', steps: [`<b>${pct(LL / AT * 100)}</b>`] };
     if (L === 4) return { html: html + ' ROE (%, 2 casas)?', ans: A.num(r2(LL / PL * 100)), hint: 'LL ÷ PL × 100.', steps: [`<b>${pct(LL / PL * 100)}</b>`] };
-    const ml = R.pick([5, 8, 10, 12]), g = R.pick([0.8, 1.2, 1.5, 2, 2.5]);
+    const ml = R.i(3, 20), g = R.i(5, 30) / 10;
     return { html: `Margem líquida de ${ml}% e giro do ativo de ${num(g)}. Qual o ROA (%)? `, ans: A.num(r2(ml * g)), hint: 'DuPont: ROA = margem × giro.', steps: [`${ml}% × ${num(g)} = <b>${pct(ml * g)}</b>`] };
   },
   guia: { f: [['LB ÷ RL', 'margem bruta', 'ganho sobre a venda antes das despesas'], ['LL ÷ RL', 'margem líquida', 'quanto sobra de cada venda'], ['RL ÷ AT', 'giro do ativo', 'vezes que o ativo "vira" vendas'],
@@ -100,7 +100,7 @@ topic({ id: 'prazos', mod: 'm7', title: 'Prazos médios e ciclos',
   <p>Ciclo financeiro alto = a empresa precisa financiar o giro por mais tempo.</p>`,
   gen(L, R) {
     const cmv = R.i(2, 20) * 36000, ven = R.i(3, 30) * 36000, com = R.i(2, 20) * 36000;
-    const pre = R.pick([30, 45, 60, 72, 90]), prv = R.pick([30, 36, 45, 60]), ppc = R.pick([20, 30, 40, 45, 60]);
+    const pre = R.pick([15, 18, 20, 24, 30, 36, 40, 45, 48, 50, 60, 72, 75, 80, 90, 100, 120]), prv = R.pick([15, 18, 20, 24, 28, 30, 35, 36, 40, 42, 45, 50, 60, 72, 90]), ppc = R.pick([10, 15, 20, 25, 28, 30, 35, 40, 45, 50, 60, 75, 90]);
     const est = cmv * pre / 360, cli = ven * prv / 360, forn = com * ppc / 360;
     if (L === 1) return { html: `Estoque médio ${brl(est)}; CMV anual ${brl(cmv)}. PMRE (dias)?`, ans: A.num(pre), hint: 'Estoque ÷ CMV × 360.', steps: [`${brl(est)} ÷ ${brl(cmv)} × 360 = <b>${pre} dias</b>`] };
     if (L === 2) return { html: `Clientes médio ${brl(cli)}; vendas anuais ${brl(ven)}. PMRV (dias)?`, ans: A.num(prv), hint: 'Clientes ÷ vendas × 360.', steps: [`<b>${prv} dias</b>`] };
@@ -123,6 +123,19 @@ const GASTOS = [
   ['Aluguel do escritório administrativo', 'Despesa', 'Fixo', '—'], ['Propaganda', 'Despesa', 'Fixo', '—'], ['Frete para entregar o produto vendido', 'Despesa', 'Variável', '—'],
   ['Compra de uma máquina nova', 'Investimento', '—', '—'], ['Compra de matéria-prima para estoque', 'Investimento', '—', '—'],
   ['Estoque destruído por enchente', 'Perda', '—', '—'], ['Greve que parou a produção (gastos do período parado)', 'Perda', '—', '—'],
+  ['Tecido usado na confecção das camisas', 'Custo', 'Variável', 'Direto'], ['Peças compradas e montadas em cada produto', 'Custo', 'Variável', 'Direto'],
+  ['Componentes eletrônicos de cada aparelho', 'Custo', 'Variável', 'Direto'], ['Mão de obra paga por peça produzida', 'Custo', 'Variável', 'Direto'],
+  ['Madeira usada em cada móvel fabricado', 'Custo', 'Variável', 'Direto'], ['Energia das máquinas medida por produto', 'Custo', 'Variável', 'Direto'],
+  ['Salário do gerente de produção', 'Custo', 'Fixo', 'Indireto'], ['IPTU do terreno da fábrica', 'Custo', 'Fixo', 'Indireto'], ['Vigilância da fábrica', 'Custo', 'Fixo', 'Indireto'],
+  ['Seguro das máquinas de produção', 'Custo', 'Fixo', 'Indireto'], ['Aluguel mensal fixo de máquina da fábrica', 'Custo', 'Fixo', 'Indireto'], ['Depreciação linear do prédio da fábrica', 'Custo', 'Fixo', 'Indireto'],
+  ['Lubrificantes das máquinas da fábrica', 'Custo', '—', 'Indireto'], ['Material de limpeza da fábrica', 'Custo', '—', 'Indireto'], ['Manutenção das máquinas da fábrica', 'Custo', '—', 'Indireto'],
+  ['Salário do diretor administrativo', 'Despesa', 'Fixo', '—'], ['Honorários do contador', 'Despesa', 'Fixo', '—'], ['Comissão de 5% sobre cada venda', 'Despesa', 'Variável', '—'],
+  ['Depreciação dos computadores do escritório', 'Despesa', 'Fixo', '—'], ['Propaganda em rádio (contrato mensal)', 'Despesa', 'Fixo', '—'], ['Salário fixo dos vendedores', 'Despesa', 'Fixo', '—'],
+  ['Aluguel da loja', 'Despesa', 'Fixo', '—'], ['Juros de empréstimo', 'Despesa', '—', '—'], ['Material de expediente do escritório', 'Despesa', '—', '—'], ['Embalagem de presente na entrega da venda', 'Despesa', 'Variável', '—'],
+  ['Compra de um computador para o escritório', 'Investimento', '—', '—'], ['Compra de embalagens para estoque', 'Investimento', '—', '—'], ['Construção de um novo galpão', 'Investimento', '—', '—'],
+  ['Compra de um software de gestão', 'Investimento', '—', '—'], ['Compra de veículos para entrega', 'Investimento', '—', '—'], ['Compra de tecido para estoque', 'Investimento', '—', '—'],
+  ['Mercadorias furtadas do depósito', 'Perda', '—', '—'], ['Máquina destruída por incêndio sem seguro', 'Perda', '—', '—'], ['Matéria-prima vencida por erro de armazenagem', 'Perda', '—', '—'],
+  ['Produtos danificados por inundação', 'Perda', '—', '—'], ['Ociosidade anormal por falta de energia na fábrica', 'Perda', '—', '—'],
 ];
 topic({ id: 'custo-class', mod: 'm8', title: 'Classificação dos gastos (custo, despesa, investimento, perda)',
   lesson: `<ul><li><b>Gasto</b>: todo sacrifício financeiro para obter algo.</li><li><b>Investimento</b>: gasto ativado (estoques, máquinas) para benefício futuro.</li>
@@ -131,6 +144,9 @@ topic({ id: 'custo-class', mod: 'm8', title: 'Classificação dos gastos (custo,
   <p class="rule"><b>Fixo</b>: não muda com o volume produzido (aluguel). <b>Variável</b>: muda na proporção do volume (matéria-prima).<br>
   <b>Direto</b>: dá para medir quanto foi para cada produto (matéria-prima, mão de obra direta). <b>Indireto</b>: precisa de rateio (supervisor, aluguel da fábrica).</p>`,
   gen(L, R) {
+    if (L <= 4 && R.f() < 0.4) { const col = L <= 2 ? 1 : L === 3 ? 2 : 3, pool = GASTOS.filter(x => x[col] !== '—' && (L !== 1 || ['Custo', 'Despesa'].includes(x[1])));
+      const k = R.pick([...new Set(pool.map(x => x[col]))]), rot = col === 1 ? k.toLowerCase() : col === 2 ? `gasto ${k.toLowerCase()}` : `custo ${k.toLowerCase()}`;
+      const q = qualDestes(R, pool, k, rot, x => x[col]); q.hint = 'Classifique cada opção; só uma é da categoria pedida.'; return q; }
     if (L === 1) { const [g, k] = R.pick(GASTOS.filter(x => x[1] === 'Custo' || x[1] === 'Despesa')); return { html: `<b>${g}</b> é:`, ans: A.choice(R, ['Custo', 'Despesa'], k === 'Custo' ? 0 : 1), hint: 'Acontece na fábrica (produção) → custo. Vender ou administrar → despesa.', steps: [`Resposta: <b>${k}</b>`] }; }
     if (L === 2) { const [g, k] = R.pick(GASTOS); const o = ['Custo', 'Despesa', 'Investimento', 'Perda']; return { html: `<b>${g}</b> é:`, ans: A.choice(R, o, o.indexOf(k)), hint: 'Vai para o ativo (investimento)? É anormal e involuntário (perda)?', steps: [`Resposta: <b>${k}</b>`] }; }
     if (L === 3) { const [g, , f] = R.pick(GASTOS.filter(x => x[2] !== '—')); return { html: `<b>${g}</b>, em relação ao volume produzido/vendido, é:`, ans: A.choice(R, ['Fixo', 'Variável'], f === 'Fixo' ? 0 : 1), hint: 'Se produzir o dobro, esse gasto dobra? Sim → variável.', steps: [`Resposta: <b>${f}</b>`] }; }
@@ -258,11 +274,11 @@ topic({ id: 'alav', mod: 'm8', title: 'Alavancagem operacional',
   gen(L, R) {
     const g = R.pick([2, 2.5, 3, 4, 5]), lucro = money(R, 10000, 100000, 1000), mc = lucro * g;
     if (L === 1) return { html: `MC total ${brl(mc)}; lucro operacional ${brl(lucro)}. GAO?`, ans: A.num(g), hint: 'MC ÷ lucro.', steps: [`<b>${num(g)}</b>`] };
-    const dv = R.pick([5, 10, 15, 20]);
-    if (L === 2) return { html: `GAO = ${num(g)}. Se as vendas crescerem ${dv}%, quanto cresce o lucro (%)?`, ans: A.num(g * dv), hint: 'GAO × Δ vendas.', steps: [`${num(g)} × ${dv}% = <b>${pct(g * dv)}</b>`] };
+    const dv = R.pick([5, 10, 15, 20]), dv2 = R.pick([2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25]), g2 = R.pick([1.2, 1.5, 1.8, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6]);
+    if (L === 2) return { html: `GAO = ${num(g2)}. Se as vendas crescerem ${dv2}%, quanto cresce o lucro (%)?`, ans: A.num(r2(g2 * dv2)), hint: 'GAO × Δ vendas.', steps: [`${num(g2)} × ${dv2}% = <b>${pct(g2 * dv2)}</b>`] };
     if (L === 3) return { html: `GAO = ${num(g)}; lucro atual ${brl(lucro)}. Se as vendas caírem ${dv}%, qual o novo lucro?`, ans: A.num(r2(lucro * (1 - g * dv / 100))), hint: 'Δ lucro = GAO × Δ vendas (negativa).', steps: [`Δ lucro = −${pct(g * dv)}`, `Novo lucro = <b>${brl(r2(lucro * (1 - g * dv / 100)))}</b>`] };
     const dl = g * dv;
-    if (L === 4) return { html: `As vendas subiram ${dv}% e o lucro subiu ${num(dl)}%. GAO?`, ans: A.num(g), hint: 'Δ% lucro ÷ Δ% vendas.', steps: [`${num(dl)} ÷ ${dv} = <b>${num(g)}</b>`] };
+    if (L === 4) return { html: `As vendas subiram ${dv2}% e o lucro subiu ${num(g2 * dv2)}%. GAO?`, ans: A.num(g2), hint: 'Δ% lucro ÷ Δ% vendas.', steps: [`${num(g2 * dv2)} ÷ ${dv2} = <b>${num(g2)}</b>`] };
     const q = R.pick([1000, 2000, 5000]), mcu = R.i(10, 50), cf = r2(mcu * q * (1 - 1 / g));
     return { html: `Vendas ${q} un.; MC unitária ${brl(mcu)}; custos e despesas fixos ${brl(cf)}. GAO?`, ans: A.num(g), hint: 'Ache MC total e lucro; divida.', steps: [`MC = ${brl(mcu * q)}; lucro = ${brl(r2(mcu * q - cf))}`, `GAO = <b>${num(g)}</b>`] };
   },
@@ -279,7 +295,8 @@ topic({ id: 'markup', mod: 'm8', title: 'Formação de preço: markup',
   gen(L, R) {
     const t = R.pick([10, 12, 15, 18, 20]), d = R.pick([5, 8, 10, 12, 15]), l = R.pick([5, 10, 15, 20]), div = 1 - (t + d + l) / 100, c = money(R, 10, 900, 1);
     if (L === 1) return { html: `Tributos ${t}%, despesas ${d}% e lucro ${l}% sobre o preço. Markup divisor? (2 casas)`, ans: A.num(r2(div)), hint: '1 − soma dos %.', steps: [`1 − ${num((t + d + l) / 100)} = <b>${num(div)}</b>`] };
-    if (L === 2) return { html: `Markup divisor ${num(div)}. Markup multiplicador? (4 casas)`, ans: A.num(r4(1 / div)), hint: '1 ÷ divisor.', steps: [`1 ÷ ${num(div)} = <b>${num(1 / div, 4)}</b>`] };
+    if (L === 2) { const sp = R.i(15, 70), dv3 = r2(1 - sp / 100), mm = r4(1 / dv3); if (R.f() < 0.5) return { html: `Os percentuais sobre o preço (tributos + despesas + lucro) somam ${sp}%. Markup multiplicador? (4 casas)`, ans: A.num(mm), hint: 'Divisor = 1 − soma; multiplicador = 1 ÷ divisor.', steps: [`Divisor = ${num(dv3)}`, `1 ÷ ${num(dv3)} = <b>${num(mm, 4)}</b>`] };
+      return { html: `Markup divisor ${num(dv3)}. Markup multiplicador? (4 casas)`, ans: A.num(mm), hint: '1 ÷ divisor.', steps: [`1 ÷ ${num(dv3)} = <b>${num(mm, 4)}</b>`] }; }
     if (L === 3) return { html: `Custo ${brl(c)}; tributos ${t}%, despesas ${d}%, lucro ${l}% sobre o preço. Preço de venda?`, ans: A.num(r2(c / div)), hint: 'Custo ÷ (1 − soma dos %).', steps: [`Divisor = ${num(div)}`, `${brl(c)} ÷ ${num(div)} = <b>${brl(r2(c / div))}</b>`] };
     const p = r2(c / div);
     if (L === 4) { const lr = r2((1 - t / 100 - d / 100 - c / p) * 100); return { html: `Custo ${brl(c)}; preço ${brl(p)}; tributos ${t}% e despesas ${d}% sobre o preço. Qual o lucro em % do preço? (2 casas)`, ans: A.num(lr), hint: 'Custo ÷ preço dá o divisor; lucro% = 1 − divisor − tributos − despesas.', steps: [`Custo/preço = ${num(c / p, 4)}`, `Lucro = 1 − ${num(c / p, 4)} − ${num(t / 100)} − ${num(d / 100)} = <b>${pct(lr)}</b>`] }; }
@@ -357,23 +374,7 @@ topic({ id: 'profissao', mod: 'm9', title: 'Profissão contábil, normas e audit
   <li>Para obter registro no CRC é exigido o <b>Exame de Suficiência</b>.</li>
   <li><b>Auditoria independente</b> (NBC TA): opinião <b>não modificada</b> (sem ressalva) ou modificada: <b>com ressalva</b>, <b>adversa</b> ou <b>abstenção de opinião</b>.</li>
   <li><b>Código de Ética Profissional do Contador</b>: sigilo, zelo, independência; o contador não pode assinar trabalho que não fez ou orientou.</li></ul>`,
-  gen: quiz([
-    [1, 'Quem edita as Normas Brasileiras de Contabilidade (NBC)?', 'O Conselho Federal de Contabilidade (CFC)', 'A Receita Federal', 'O Banco Central', 'A Junta Comercial', 'As NBC são editadas pelo CFC.'],
-    [1, 'O órgão que emite pronunciamentos convergentes com as IFRS é o:', 'CPC (Comitê de Pronunciamentos Contábeis)', 'CRC', 'IBGE', 'Ministério do Trabalho', 'O CPC emite os pronunciamentos técnicos.'],
-    [1, 'Para obter registro profissional no CRC, além da graduação, exige-se:', 'Aprovação no Exame de Suficiência', 'Pós-graduação em auditoria', 'Dois anos de estágio obrigatório', 'Inscrição na OAB', 'O Exame de Suficiência é requisito de registro.'],
-    [2, 'A lei que alterou a Lei das S.A. para convergir às normas internacionais foi a:', 'Lei 11.638/2007', 'Lei 8.666/1993', 'Lei 10.406/2002', 'Lei 6.404/1976 (texto original)', 'A Lei 11.638/07 iniciou a convergência às IFRS.'],
-    [2, 'A fiscalização do exercício profissional do contador em cada estado cabe ao:', 'CRC (Conselho Regional de Contabilidade)', 'CPC', 'Sindicato dos contabilistas', 'Ministério da Fazenda', 'Os CRCs fiscalizam regionalmente.'],
-    [2, 'O dever de guardar sigilo sobre o que souber no exercício da profissão vem do:', 'Código de Ética Profissional do Contador', 'Código de Defesa do Consumidor', 'Pronunciamento CPC 00', 'Regulamento do IR', 'Sigilo profissional é dever ético.'],
-    [3, 'Quando o auditor conclui que as demonstrações estão adequadas em todos os aspectos relevantes, emite opinião:', 'Não modificada (sem ressalva)', 'Com ressalva', 'Adversa', 'Abstenção de opinião', 'Sem distorções relevantes → opinião não modificada.'],
-    [3, 'Distorção relevante, mas NÃO generalizada, leva à opinião:', 'Com ressalva', 'Adversa', 'Sem ressalva', 'Abstenção', 'Relevante e localizada → com ressalva.'],
-    [3, 'Distorção relevante E generalizada leva à opinião:', 'Adversa', 'Com ressalva', 'Sem ressalva', 'Abstenção', 'Relevante e generalizada → adversa.'],
-    [4, 'Se o auditor não consegue evidência suficiente e o possível efeito é relevante e generalizado, ele:', 'Se abstém de emitir opinião', 'Emite opinião adversa', 'Emite opinião sem ressalva', 'Emite parecer favorável com ênfase', 'Falta de evidência generalizada → abstenção.'],
-    [4, 'A responsabilidade pela elaboração das demonstrações contábeis é:', 'Da administração da entidade', 'Do auditor independente', 'Da CVM', 'Dos acionistas minoritários', 'A administração elabora; o auditor opina.'],
-    [4, 'O auditor independente deve manter, em relação à entidade auditada:', 'Independência', 'Subordinação à diretoria', 'Participação nos lucros', 'Vínculo de emprego', 'Independência é exigência básica.'],
-    [5, 'O contador assina um balanço preparado por outra pessoa, sem revisá-lo. Isso é:', 'Infração ética', 'Prática normal permitida', 'Obrigação legal', 'Exigência da auditoria', 'Não se pode assinar trabalho que não fez nem orientou/revisou.'],
-    [5, 'A Lei 6.404/76 trata principalmente de:', 'Sociedades por ações e suas demonstrações', 'Licitações públicas', 'Relações de consumo', 'Direito do trabalho', 'É a Lei das S.A.'],
-    [5, 'Um "parágrafo de ênfase" no relatório do auditor:', 'Chama atenção para assunto já divulgado, sem modificar a opinião', 'Sempre transforma a opinião em adversa', 'Substitui a opinião', 'Indica fraude comprovada', 'Ênfase não modifica a opinião.'],
-  ], 'Separe: quem edita normas (CFC/CPC), quem fiscaliza (CRC), quem elabora (administração), quem opina (auditor).'),
+  gen: teoria(BANCO_PROFISSAO, 'Separe: quem edita normas (CFC/CPC), quem registra e fiscaliza (CRC), quem elabora (administração), quem opina (auditor). Auditoria: é relevante? é generalizado? faltou evidência?'),
   guia: { f: [['CFC', 'edita as NBC; órgão máximo', 'federal'], ['CRC', 'registra e fiscaliza', 'regional'], ['CPC', 'pronunciamentos convergentes às IFRS', 'técnico'], ['Lei 6.404/76 + 11.638/07', 'base legal das demonstrações', 'S.A.'],
     ['sem distorção relevante', 'opinião não modificada', 'auditoria'], ['relevante, não generalizada', 'com ressalva', 'auditoria'], ['relevante e generalizada', 'adversa', 'auditoria'], ['sem evidência, generalizado', 'abstenção', 'auditoria']],
     how: 'Para auditoria, faça duas perguntas: o problema é relevante? É generalizado? (ou: faltou evidência?) A combinação dá o tipo de opinião.',

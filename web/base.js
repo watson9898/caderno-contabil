@@ -88,3 +88,30 @@ function quiz(bank, hint) {
     return { html: q, ans: A.choice(R, opts, 0), hint: hint || 'Elimine primeiro as opções que você tem certeza que estão erradas.', steps: [why, `Resposta: <b>${ok}</b>`] };
   };
 }
+
+// ---------- teoria em grande volume ----------
+// B.q = perguntas diretas [nível, pergunta, certa, [erradas…], explicação]
+// B.v / B.f = afirmações verdadeiras / falsas [nível, texto, explicação]
+// Cada chamada monta: pergunta direta (3 erradas sorteadas entre as possíveis), "assinale a CORRETA" ou "assinale a INCORRETA".
+function teoria(B, hint) {
+  const ate = (arr, L) => arr.filter(x => x[0] <= L);
+  const chave = (arr, L, R) => { const p = arr.filter(x => x[0] === L); return R.pick(p.length && R.f() < 0.7 ? p : ate(arr, L)); };
+  return function (L, R) {
+    const qs = B.q.filter(x => x[0] === L), m = R.f();
+    if (m < 0.45 && qs.length) {
+      const [, q, ok, ws, why] = R.pick(qs);
+      return { html: q, ans: A.choice(R, [ok, ...R.shuffle(ws).slice(0, 3)], 0), hint: hint || 'Elimine primeiro as opções que você tem certeza que estão erradas.', steps: [why, `Resposta: <b>${ok}</b>`] };
+    }
+    const correta = m < 0.75, alvo = chave(correta ? B.v : B.f, L, R);
+    const resto = R.shuffle(ate(correta ? B.f : B.v, L)).slice(0, 3);
+    return { html: `Assinale a afirmativa <b>${correta ? 'CORRETA' : 'INCORRETA'}</b>:`, ans: A.choice(R, [alvo[1], ...resto.map(x => x[1])], 0),
+      hint: correta ? 'Só uma frase está certa. Procure o erro escondido em cada uma das outras.' : 'Três frases estão certas. Ache a que tem um erro.',
+      steps: [`${correta ? '✔' : '✘'} <b>${alvo[1]}</b> — ${alvo[2]}`, ...resto.map(x => `${correta ? '✘' : '✔'} ${x[1]} — ${x[2]}`)] };
+  };
+}
+// "Qual destes é …?": 1 item da categoria pedida + 3 de outras categorias
+function qualDestes(R, lista, cat, rotulo, catOf = x => x[1]) {
+  const certo = R.pick(lista.filter(x => catOf(x) === cat)), outros = R.shuffle(lista.filter(x => catOf(x) !== cat)).slice(0, 3);
+  return { html: `Qual destes itens é <b>${rotulo}</b>?`, ans: A.choice(R, [certo[0], ...outros.map(o => o[0])], 0),
+    hint: 'Classifique cada opção; só uma pertence à categoria pedida.', steps: [`${certo[0]} → <b>${rotulo}</b>`, ...outros.map(o => `${o[0]} → ${catOf(o)}`)] };
+}

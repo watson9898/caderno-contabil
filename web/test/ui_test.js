@@ -84,6 +84,9 @@ const FILL = `(()=>{const a=cur.q.ans; const cells=[...document.querySelectorAll
   console.log('cartões: melhor =', await ev(`S.memo['cmv']`), 'de', await ev(`GUIA['cmv'].f.length`));
   await ev(`closeModal(); viewPractice(tIndex('deprec'),4)`); await sleep(100); await click('#start'); await sleep(150); await shot('16_por_onde_comecar');
   await ev(`closeModal(); viewPractice(tIndex('lanc'),1)`); await sleep(100); await shot('17_lancamento_escolha');
+  for (let k = 0; k < 12; k++) { await ev(`closeModal(); viewPractice(tIndex('estrutura'),3)`); await sleep(80); if (await ev(`/Assinale/.test(cur.q.html)`)) break; }
+  await shot('19_teoria_assinale');
+  await ev(`closeModal(); viewPractice(tIndex('dre-class'),5)`); await sleep(100); await shot('20_dre_classificar');
   await ev(`closeModal(); viewPractice(tIndex('balancete'),4)`); await sleep(100); await shot('18_balancete');
   console.log('erros JS na página:', errors.length ? errors : 'nenhum');
   ws.close(); ch.kill(); process.exit(bad || errors.length ? 1 : 0);

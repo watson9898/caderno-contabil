@@ -65,23 +65,26 @@ topic({ id: 'dre-class', mod: 'm4', title: 'Onde cada item entra na DRE',
   <li><b>Despesas administrativas</b>: salários do escritório, aluguel do escritório, material de expediente, depreciação de bens do escritório.</li>
   <li><b>Resultado financeiro</b>: juros pagos/recebidos, descontos condicionais concedidos/obtidos, rendimentos de aplicações.</li>
   <li><b>Outras receitas/despesas</b>: ganho ou perda na venda de imobilizado.</li></ul>`,
-  gen: quiz([
-    [1, 'Devolução de vendas entra na DRE como:', 'Dedução da receita bruta', 'Despesa com vendas', 'Despesa financeira', 'CMV', 'Devoluções reduzem a receita bruta.'],
-    [1, 'Comissão paga aos vendedores é:', 'Despesa com vendas', 'Dedução da receita', 'Despesa administrativa', 'Custo da mercadoria', 'Gasto para vender → despesa com vendas.'],
-    [1, 'Juros pagos sobre empréstimo são:', 'Despesa financeira', 'Despesa administrativa', 'Dedução da receita', 'Custo da mercadoria', 'Juros → resultado financeiro.'],
-    [2, 'ICMS sobre vendas é:', 'Dedução da receita bruta', 'Despesa tributária administrativa', 'Custo da mercadoria', 'Despesa financeira', 'Tributo sobre a venda → dedução.'],
-    [2, 'Aluguel do escritório administrativo é:', 'Despesa administrativa', 'Despesa com vendas', 'CMV', 'Outras despesas', 'Escritório → administrativa.'],
-    [2, 'Desconto condicional concedido a cliente que pagou antes do prazo é:', 'Despesa financeira', 'Dedução da receita bruta', 'Despesa com vendas', 'Abatimento', 'Desconto condicional → financeiro.'],
-    [3, 'Perdas estimadas com créditos de liquidação duvidosa (PECLD) são, em geral:', 'Despesa com vendas', 'Despesa financeira', 'Dedução da receita', 'Outras despesas', 'Ligada ao risco de vender a prazo → despesa com vendas.'],
-    [3, 'Desconto incondicional dado na nota fiscal de venda é:', 'Dedução da receita bruta', 'Despesa financeira', 'Despesa com vendas', 'Receita financeira', 'Incondicional → reduz a receita bruta.'],
-    [3, 'Rendimento de aplicação financeira é:', 'Receita financeira', 'Receita bruta de vendas', 'Outras receitas', 'Dedução de despesa', 'Rendimento de aplicação → resultado financeiro.'],
-    [4, 'Ganho na venda de um veículo usado da empresa é:', 'Outras receitas operacionais', 'Receita bruta de vendas', 'Receita financeira', 'Redução do CMV', 'Venda de imobilizado não é a atividade principal → outras receitas.'],
-    [4, 'Frete pago para entregar mercadoria vendida ao cliente é:', 'Despesa com vendas', 'Custo da mercadoria (CMV)', 'Dedução da receita', 'Despesa financeira', 'Frete na VENDA é despesa; frete na COMPRA é custo.'],
-    [4, 'Depreciação dos computadores do escritório é:', 'Despesa administrativa', 'Custo da mercadoria vendida', 'Despesa financeira', 'Dedução da receita', 'Bens do escritório → despesa administrativa.'],
-    [5, 'Em que ordem aparecem os subtotais da DRE?', 'Receita líquida → Lucro bruto → Resultado antes do financeiro → LAIR → Lucro líquido', 'Lucro bruto → Receita líquida → LAIR → Lucro líquido', 'Receita líquida → LAIR → Lucro bruto → Lucro líquido', 'LAIR → Lucro bruto → Lucro líquido → Receita líquida', 'De cima para baixo: RL, LB, operacional, LAIR, LL.'],
-    [5, 'IR e CSLL sobre o lucro são deduzidos:', 'Do LAIR, antes das participações', 'Da receita bruta', 'Do lucro bruto', 'Do lucro líquido, depois dos dividendos', 'LAIR − IR/CSLL − participações = lucro líquido.'],
-    [5, 'Desconto condicional obtido de fornecedor (pagamos antes) é:', 'Receita financeira', 'Redução do custo da mercadoria', 'Dedução da receita', 'Outras receitas operacionais', 'Condicional obtido → receita financeira.'],
-  ], 'Pergunte: reduz a venda (dedução)? É custo do que foi vendido? Gasto para vender ou para administrar? É juro ou desconto por prazo (financeiro)?'),
+  gen(L, R) {
+    const dica = 'Pergunte: reduz a venda (dedução)? É custo do que foi vendido? Gasto para vender ou para administrar? Juro ou desconto por prazo (financeiro)? Venda de imobilizado (outras)?';
+    if (R.f() < 0.25) return teoria({ q: [], ...BANCO_DRE }, dica)(L, R);
+    const pool = DRE_ITENS.filter(x => x[2] <= L), linhas = [...new Set(pool.map(x => x[1]))];
+    const classif = () => { const nv = pool.filter(x => x[2] === L); const [it, k] = R.pick(nv.length && R.f() < 0.6 ? nv : pool);
+      const opts = [k, ...R.shuffle(linhas.filter(x => x !== k)).slice(0, 3)];
+      return { html: `<b>${it}</b> entra na DRE como:`, ans: A.choice(R, opts.map(x => DRE_L[x]), 0), hint: dica, steps: [`${it} → <b>${DRE_L[k]}</b>`] }; };
+    if (L <= 3) return classif();
+    if (L === 4 || R.f() < 0.4) { if (R.f() < 0.5) return classif(); const q = qualDestes(R, pool, DRE_L[R.pick(pool)[1]], '', x => DRE_L[x[1]]);
+      const k = DRE_ITENS.find(x => x[0] === q.ans.o[q.ans.c])[1]; q.html = `Qual destes itens é <b>${DRE_L[k]}</b>?`; q.steps[0] = `${q.ans.o[q.ans.c]} → <b>${DRE_L[k]}</b>`; q.hint = dica; return q; }
+    const nome = k => R.pick(DRE_ITENS.filter(x => x[1] === k && (k !== 'CUS' || x[0].startsWith('Custo'))))[0];
+    const rb = money(R, 100000, 900000, 1000), ded = Math.round(rb * R.pick([0.05, 0.08, 0.1, 0.12, 0.15, 0.2]) / 100) * 100, rl = rb - ded;
+    const cus = Math.round(rl * R.pick([0.4, 0.45, 0.5, 0.55, 0.6, 0.65]) / 100) * 100, lb = rl - cus;
+    const dv = money(R, 5000, lb * 0.35, 100), da = money(R, 5000, lb * 0.35, 100), op = lb - dv - da, rf = money(R, 500, 20000, 100), df = money(R, 500, 30000, 100), lair = op + rf - df;
+    const rows = R.shuffle([[nome('RB'), rb], [nome('DED'), ded], [nome('CUS'), cus], [nome('DV'), dv], [nome('DA'), da], [nome('RF'), rf], [nome('DF'), df]]);
+    const pede = R.pick([['a receita líquida', rl, 1], ['o lucro bruto', lb, 2], ['o resultado antes do resultado financeiro', op, 3], ['o lucro antes do IR e da CSLL (LAIR)', lair, 4]]);
+    const st = [`Receita líquida = ${brl(rb)} − ${brl(ded)} = ${brl(rl)}`, `Lucro bruto = ${brl(rl)} − ${brl(cus)} = ${brl(lb)}`, `Antes do financeiro = ${brl(lb)} − ${brl(dv)} − ${brl(da)} = ${brl(op)}`, `LAIR = ${brl(op)} + ${brl(rf)} − ${brl(df)} = ${brl(lair)}`].slice(0, pede[2]);
+    return { html: `Itens do mês (fora de ordem):${tab(rows.map(r => [r[0], brl(r[1])]))}Qual é ${pede[0]}? (prejuízo com −)`, ans: A.num(pede[1]),
+      hint: 'Classifique cada item na sua linha da DRE e desça: RB − deduções = RL; − custo = LB; − despesas = operacional; ± financeiro = LAIR.', steps: [...st, `Resposta: <b>${brl(pede[1])}</b>`] };
+  },
   guia: { f: [['devolução, abatimento, desc. incondicional, tributos s/ venda', 'Deduções da receita', 'topo'], ['custo do que foi vendido', 'CMV/CPV', 'abaixo da RL'], ['comissões, propaganda, frete na venda, PECLD', 'Despesas com vendas', 'operacional'],
     ['escritório: salários, aluguel, depreciação', 'Despesas administrativas', 'operacional'], ['juros, desconto condicional, aplicações', 'Resultado financeiro', 'antes do LAIR'], ['ganho/perda na venda de imobilizado', 'Outras receitas/despesas', 'operacional']],
     how: 'Ache a palavra-chave do item (devolução, comissão, juros, escritório, desconto condicional...) e procure a linha.',
@@ -90,7 +93,14 @@ topic({ id: 'dre-class', mod: 'm4', title: 'Onde cada item entra na DRE',
 
 const FLUXOS = [['Recebimento de clientes', 'Operacional'], ['Pagamento a fornecedores', 'Operacional'], ['Pagamento de salários', 'Operacional'], ['Pagamento de impostos sobre vendas', 'Operacional'],
   ['Compra de máquinas à vista', 'Investimento'], ['Venda de um veículo usado da empresa', 'Investimento'], ['Compra de ações de outra empresa (participação)', 'Investimento'], ['Compra de um terreno para a fábrica', 'Investimento'],
-  ['Empréstimo bancário obtido', 'Financiamento'], ['Aumento de capital em dinheiro pelos sócios', 'Financiamento'], ['Pagamento do principal de empréstimo', 'Financiamento'], ['Pagamento de dividendos aos sócios', 'Financiamento']];
+  ['Empréstimo bancário obtido', 'Financiamento'], ['Aumento de capital em dinheiro pelos sócios', 'Financiamento'], ['Pagamento do principal de empréstimo', 'Financiamento'], ['Pagamento de dividendos aos sócios', 'Financiamento'],
+  ['Pagamento do aluguel do escritório', 'Operacional'], ['Pagamento da conta de energia', 'Operacional'], ['Recebimento por serviços prestados', 'Operacional'], ['Pagamento de imposto de renda', 'Operacional'],
+  ['Pagamento de fornecedores de matéria-prima', 'Operacional'], ['Adiantamento recebido de clientes', 'Operacional'], ['Pagamento de comissões a vendedores', 'Operacional'], ['Pagamento de seguros', 'Operacional'],
+  ['Pagamento de propaganda', 'Operacional'], ['Recolhimento de INSS e FGTS', 'Operacional'],
+  ['Compra de software (intangível)', 'Investimento'], ['Venda de máquina usada', 'Investimento'], ['Empréstimo concedido a empresa coligada', 'Investimento'], ['Recebimento do principal de empréstimo concedido a terceiros', 'Investimento'],
+  ['Pagamentos da construção de um galpão próprio', 'Investimento'], ['Venda de participação em outra empresa', 'Investimento'], ['Compra de imóvel para alugar a terceiros', 'Investimento'], ['Compra de veículos para entregas', 'Investimento'],
+  ['Captação por emissão de debêntures', 'Financiamento'], ['Recompra de ações da própria empresa', 'Financiamento'], ['Pagamento do principal de arrendamento', 'Financiamento'], ['Emissão de novas ações em dinheiro', 'Financiamento'],
+  ['Pagamento do principal de debêntures', 'Financiamento'], ['Financiamento bancário obtido para comprar máquinas', 'Financiamento']];
 topic({ id: 'dfc', mod: 'm4', title: 'DFC: demonstração dos fluxos de caixa',
   lesson: `<p>A <b>DFC</b> (CPC 03) explica por que o caixa mudou, em três atividades:</p>
   <ul><li><b>Operacionais</b>: o dia a dia — recebimentos de clientes, pagamentos a fornecedores, salários, impostos.</li>
@@ -99,7 +109,9 @@ topic({ id: 'dfc', mod: 'm4', title: 'DFC: demonstração dos fluxos de caixa',
   <p class="rule">Variação do caixa = FC operacional + FC investimento + FC financiamento. Saldo final = saldo inicial + variação.</p>
   <p><b>Método indireto</b>: parte do lucro líquido, soma despesas que não mexem no caixa (depreciação) e ajusta as variações do capital de giro (aumento de clientes e estoques <b>diminui</b> o caixa; aumento de fornecedores <b>aumenta</b>).</p>`,
   gen(L, R) {
-    if (L <= 2) { const [f, k] = R.pick(L === 1 ? FLUXOS.filter((_, i) => i % 4 < 2) : FLUXOS); const o = ['Operacional', 'Investimento', 'Financiamento'];
+    if (L <= 2) { const pool = L === 1 ? FLUXOS.filter((_, i) => i % 4 < 2) : FLUXOS, o = ['Operacional', 'Investimento', 'Financiamento'];
+      if (R.f() < 0.45) { const k = R.pick(o); const q = qualDestes(R, pool, k, ''); q.html = `Qual destes é fluxo das atividades <b>${k === 'Operacional' ? 'operacionais' : 'de ' + k.toLowerCase()}</b>?`; q.hint = 'Dia a dia → operacional. Ativo de longo prazo → investimento. Sócios e credores de empréstimo → financiamento.'; return q; }
+      const [f, k] = R.pick(pool);
       return { html: `<b>${f}</b> é fluxo de caixa de atividade:`, ans: A.choice(R, o, o.indexOf(k)), hint: 'Dia a dia → operacional. Ativo de longo prazo → investimento. Sócios e credores de empréstimo → financiamento.', steps: [`Resposta: <b>${k}</b>`] }; }
     const fo = money(R, -20000, 80000, 500), fi = -money(R, 5000, 60000, 500), ff = money(R, -30000, 40000, 500), v = fo + fi + ff;
     if (L === 3) return { html: `FC operacional ${brl(fo)}; FC de investimento ${brl(fi)}; FC de financiamento ${brl(ff)}. Qual a variação do caixa? (use − se diminuiu)`, ans: A.num(v), hint: 'Some os três com sinal.', steps: [`${brl(fo)} + (${brl(fi)}) + (${brl(ff)}) = <b>${brl(v)}</b>`] };
@@ -172,7 +184,8 @@ topic({ id: 'sdd', mod: 'm5', title: 'Depreciação: soma dos dígitos dos anos'
   <p>O CPC 27 permite qualquer método que reflita o padrão de consumo dos benefícios (linear, soma dos dígitos, unidades produzidas).</p>`,
   gen(L, R) {
     const n = R.pick([3, 4, 5, 6, 8, 10]), S = n * (n + 1) / 2, base = S * money(R, 100, 3000, 100), res = L >= 5 ? money(R, 500, 5000, 100) : 0, custo = base + res;
-    if (L === 1) return { html: `Vida útil de ${n} anos. Qual a soma dos dígitos?`, ans: A.num(S), hint: 'n(n + 1) ÷ 2.', steps: [`${n} × ${n + 1} ÷ 2 = <b>${S}</b>`] };
+    if (L === 1) { const n1 = R.i(3, 25), S1 = n1 * (n1 + 1) / 2; if (R.f() < 0.5) return { html: `Vida útil de ${n1} anos. Qual a soma dos dígitos?`, ans: A.num(S1), hint: 'n(n + 1) ÷ 2.', steps: [`${n1} × ${n1 + 1} ÷ 2 = <b>${S1}</b>`] };
+      const k = R.i(1, n1), fr = r2((n1 - k + 1) / S1 * 100); return { html: `Vida útil de ${n1} anos, soma dos dígitos decrescente. Que percentual do valor depreciável vai para o <b>${k}º ano</b>? (%, 2 casas)`, ans: A.num(fr), hint: 'Fração do ano k = (n − k + 1) ÷ S.', steps: [`S = ${S1}`, `(${n1} − ${k} + 1) ÷ ${S1} = ${n1 - k + 1}/${S1} = <b>${pct(fr)}</b>`] }; }
     if (L === 2) return { html: `Bem de ${brl(custo)}, sem residual, vida útil de ${n} anos, soma dos dígitos decrescente. Depreciação do <b>1º ano</b>?`, ans: A.num(base * n / S), hint: `Fração do 1º ano = ${n}/S.`, steps: [`S = ${S}`, `${n}/${S} × ${brl(base)} = <b>${brl(base * n / S)}</b>`] };
     const k = R.i(2, n);
     if (L === 3) return { html: `Bem de ${brl(custo)}, sem residual, vida útil ${n} anos, soma dos dígitos decrescente. Depreciação do <b>${k}º ano</b>?`, ans: A.num(base * (n - k + 1) / S), hint: 'Fração do ano k = (n − k + 1)/S.', steps: [`S = ${S}`, `Fração = ${n - k + 1}/${S}`, `= <b>${brl(base * (n - k + 1) / S)}</b>`] };
@@ -232,7 +245,7 @@ topic({ id: 'folha', mod: 'm5', title: 'Folha de pagamento e encargos',
   <p class="rule">Salário líquido = bruto − descontos do empregado. Custo da empresa = bruto + encargos.</p>
   <p><b>Hora extra</b>: valor-hora = salário ÷ 220 (jornada de 44 h semanais), com adicional mínimo de <b>50%</b>. <b>Férias</b>: salário + 1/3. <b>13º proporcional</b>: salário ÷ 12 × meses trabalhados (15 dias ou mais contam o mês).</p>`,
   gen(L, R) {
-    const sal = money(R, 1800, 9000, 100);
+    const sal = money(R, 1800, 9000, L === 1 ? 10 : 100);
     if (L === 1) return { html: `Salário bruto ${brl(sal)}. Qual o FGTS que a empresa deposita (8%)?`, ans: A.num(r2(sal * 0.08)), hint: '8% do salário; não é descontado do empregado.', steps: [`8% × ${brl(sal)} = <b>${brl(r2(sal * 0.08))}</b>`] };
     const inssA = R.pick([7.5, 9, 11, 12]), ir = money(R, 0, sal * 0.08, 10);
     if (L === 2) { const liq = r2(sal - sal * inssA / 100 - ir); return { html: `Salário bruto ${brl(sal)}. INSS do empregado: considere ${num(inssA)}%. IRRF: ${brl(ir)}. Salário líquido?`, ans: A.num(liq), hint: 'Bruto − INSS − IRRF. FGTS não é descontado.', steps: [`INSS = ${brl(r2(sal * inssA / 100))}`, `Líquido = ${brl(sal)} − ${brl(r2(sal * inssA / 100))} − ${brl(ir)} = <b>${brl(liq)}</b>`] }; }
@@ -280,7 +293,7 @@ topic({ id: 'jcompostos', mod: 'm6', title: 'Juros compostos',
     if (L === 2) return { html: `C = ${brl(C)}, i = ${num(i)}% a.m., n = ${n} meses. Montante?`, ans: A.num(M), hint: 'M = C · (1 + i)ⁿ.', steps: [`Fator = ${num(f, 6)}`, `M = <b>${brl(M)}</b>`] };
     if (L === 3) return { html: `C = ${brl(C)}, i = ${num(i)}% a.m., n = ${n} meses. Quanto de <b>juros</b> (compostos)?`, ans: A.num(r2(M - C)), hint: 'J = M − C.', steps: [`M = ${brl(M)}`, `J = <b>${brl(r2(M - C))}</b>`] };
     if (L === 4) { const Mv = money(R, 5000, 80000, 100), Cv = r2(Mv / f); return { html: `Quanto aplicar hoje, a ${num(i)}% a.m. (compostos), para ter ${brl(Mv)} daqui a ${n} meses?`, ans: A.num(Cv), hint: 'C = M ÷ (1 + i)ⁿ.', steps: [`Fator = ${num(f, 6)}`, `C = ${brl(Mv)} ÷ ${num(f, 6)} = <b>${brl(Cv)}</b>`] }; }
-    const k = R.pick([2, 3, 4]), base = R.pick([1000, 2000, 5000, 10000]), ii = R.pick([5, 10, 20]);
+    const k = R.i(2, 8), base = R.pick([1000, 2000, 2500, 4000, 5000, 8000, 10000, 20000]), ii = R.pick([2, 3, 4, 5, 6, 8, 10, 12, 15, 20]);
     return { html: `Um capital de ${brl(base)} virou ${brl(r2(base * Math.pow(1 + ii / 100, k)))} a juros compostos de ${ii}% ao período. Quantos períodos?`, ans: A.num(k), hint: 'n = ln(M/C) ÷ ln(1 + i).', steps: [`M/C = ${num(Math.pow(1 + ii / 100, k), 6)}`, `n = ln(${num(Math.pow(1 + ii / 100, k), 6)}) ÷ ln(${num(1 + ii / 100, 2)}) = <b>${k}</b>`] };
   },
   guia: { f: [['M = C·(1 + i)ⁿ', 'montante composto', 'juros sobre juros'], ['C = M ÷ (1 + i)ⁿ', 'valor presente', 'trazer para hoje'], ['J = M − C', 'juros', 'depois do montante'], ['n = ln(M/C) ÷ ln(1 + i)', 'prazo', 'quando falta o tempo']],
@@ -315,14 +328,20 @@ topic({ id: 'taxas', mod: 'm6', title: 'Taxas equivalentes, nominais e efetivas'
   <p><b>Taxa nominal</b>: dita num período, mas capitalizada em outro (ex.: 12% a.a. capitalizada mensalmente). A taxa efetiva do período de capitalização é a <b>proporcional</b>: 12% ÷ 12 = 1% a.m.; a efetiva anual fica (1,01)<sup>12</sup> − 1 = <b>12,68%</b>.</p>
   <p><b>Taxa real</b> (descontando a inflação): (1 + aparente) = (1 + real) · (1 + inflação).</p>`,
   gen(L, R) {
-    const im = R.pick([0.5, 1, 1.5, 2, 2.5, 3]);
-    if (L === 1) return { html: `Juros <b>simples</b>: qual a taxa anual proporcional a ${num(im)}% a.m.?`, ans: A.num(r2(im * 12)), hint: 'Simples: multiplique por 12.', steps: [`${num(im)}% × 12 = <b>${pct(im * 12)}</b>`] };
-    const ia = r2((Math.pow(1 + im / 100, 12) - 1) * 100);
-    if (L === 2) return { html: `Juros compostos: qual a taxa anual equivalente a ${num(im)}% a.m.? (%, 2 casas)`, ans: A.num(ia), hint: '(1 + i)¹² − 1.', steps: [`(1 + ${num(im / 100, 4)})<sup>12</sup> = ${num(1 + ia / 100, 6)}`, `− 1 → <b>${pct(ia)}</b> a.a.`] };
-    if (L === 3) { const ian = R.pick([6, 10, 12, 18, 24, 26.82]), imq = r2((Math.pow(1 + ian / 100, 1 / 12) - 1) * 100); return { html: `Juros compostos: qual a taxa mensal equivalente a ${num(ian)}% a.a.? (%, 2 casas)`, ans: A.num(imq), hint: '(1 + i anual)^(1/12) − 1.', steps: [`(${num(1 + ian / 100, 4)})<sup>1/12</sup> − 1 = <b>${pct(imq)}</b> a.m.`] }; }
-    if (L === 4) { const nom = R.pick([12, 18, 24, 36]), ef = r2((Math.pow(1 + nom / 1200, 12) - 1) * 100); return { html: `Taxa nominal de ${nom}% a.a. capitalizada mensalmente. Qual a taxa efetiva anual? (%, 2 casas)`, ans: A.num(ef), hint: 'Mensal = nominal ÷ 12; depois (1 + mensal)¹² − 1.', steps: [`Mensal = ${num(nom / 12)}%`, `(1 + ${num(nom / 1200, 4)})<sup>12</sup> − 1 = <b>${pct(ef)}</b>`] }; }
-    const ap = R.pick([10, 12, 14, 15, 18]), inf = R.pick([3, 4, 4.5, 5, 6]), real = r2(((1 + ap / 100) / (1 + inf / 100) - 1) * 100);
-    return { html: `Uma aplicação rendeu ${num(ap)}% no ano e a inflação foi de ${num(inf)}%. Qual a taxa <b>real</b>? (%, 2 casas)`, ans: A.num(real), hint: '(1 + aparente) ÷ (1 + inflação) − 1.', steps: [`${num(1 + ap / 100, 4)} ÷ ${num(1 + inf / 100, 4)} − 1 = <b>${pct(real)}</b>`] };
+    const PER = [['anual', 12], ['semestral', 6], ['trimestral', 3], ['bimestral', 2]];
+    if (L === 1) { const im = R.pick([0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.5, 4, 4.5, 5]), [nm, k] = R.pick(PER);
+      if (R.f() < 0.5) return { html: `Juros <b>simples</b>: qual a taxa ${nm} proporcional a ${num(im)}% a.m.?`, ans: A.num(r2(im * k)), hint: `Simples: multiplique pelo número de meses (${k}).`, steps: [`${num(im)}% × ${k} = <b>${pct(im * k)}</b>`] };
+      return { html: `Juros <b>simples</b>: qual a taxa mensal proporcional a ${num(im * k)}% ao período ${nm.replace('al', 'al')} (${k} meses)?`, ans: A.num(im), hint: `Simples: divida por ${k}.`, steps: [`${num(im * k)}% ÷ ${k} = <b>${pct(im)}</b>`] }; }
+    if (L === 2) { const im = R.i(5, 50) / 10, [nm, k] = R.pick(PER), ie = r2((Math.pow(1 + im / 100, k) - 1) * 100);
+      return { html: `Juros compostos: qual a taxa ${nm} equivalente a ${num(im)}% a.m.? (%, 2 casas)`, ans: A.num(ie), hint: `(1 + i)^${k} − 1.`, steps: [`(1 + ${num(im / 100, 4)})<sup>${k}</sup> = ${num(1 + ie / 100, 6)}`, `− 1 → <b>${pct(ie)}</b>`] }; }
+    if (L === 3) { const [nm, k] = R.pick(PER.slice(0, 3)), ip = R.i(k === 12 ? 12 : 6, k === 12 ? 90 : 40) / 2, imq = r2((Math.pow(1 + ip / 100, 1 / k) - 1) * 100);
+      return { html: `Juros compostos: qual a taxa mensal equivalente a ${num(ip)}% ao período ${nm} (${k} meses)? (%, 2 casas)`, ans: A.num(imq), hint: `(1 + i do período)^(1/${k}) − 1.`, steps: [`(${num(1 + ip / 100, 4)})<sup>1/${k}</sup> − 1 = <b>${pct(imq)}</b> a.m.`] }; }
+    if (L === 4) { const nom = R.i(6, 48), [cap, k] = R.pick([['mensalmente', 12], ['bimestralmente', 6], ['trimestralmente', 4], ['semestralmente', 2]]), ip = nom / k, ef = r2((Math.pow(1 + ip / 100, k) - 1) * 100);
+      return { html: `Taxa nominal de ${nom}% a.a. capitalizada ${cap}. Qual a taxa efetiva anual? (%, 2 casas)`, ans: A.num(ef), hint: `Taxa do período = nominal ÷ ${k}; depois (1 + i)^${k} − 1.`, steps: [`Taxa do período = ${num(ip, 4)}%`, `(1 + ${num(ip / 100, 6)})<sup>${k}</sup> − 1 = <b>${pct(ef)}</b>`] }; }
+    const ap = R.i(6, 25), inf = R.i(4, 20) / 2, real = r2(((1 + ap / 100) / (1 + inf / 100) - 1) * 100);
+    if (R.f() < 0.35) { const rr = R.i(2, 12), apa = r2(((1 + rr / 100) * (1 + inf / 100) - 1) * 100);
+      return { html: `Quer-se ganho real de ${rr}% num ano com inflação de ${num(inf)}%. Qual deve ser a taxa aparente (nominal)? (%, 2 casas)`, ans: A.num(apa), hint: '(1 + real) × (1 + inflação) − 1.', steps: [`${num(1 + rr / 100, 4)} × ${num(1 + inf / 100, 4)} − 1 = <b>${pct(apa)}</b>`] }; }
+    return { html: `Uma aplicação rendeu ${num(ap)}% no ano e a inflação foi de ${num(inf)}%. Qual a taxa <b>real</b>? (%, 2 casas; negativa com −)`, ans: A.num(real), hint: '(1 + aparente) ÷ (1 + inflação) − 1.', steps: [`${num(1 + ap / 100, 4)} ÷ ${num(1 + inf / 100, 4)} − 1 = <b>${pct(real)}</b>`] };
   },
   guia: { f: [['i simples anual = i mensal × 12', 'taxa proporcional', 'juros simples'], ['(1 + ia) = (1 + im)¹²', 'taxas equivalentes', 'juros compostos'], ['im = (1 + ia)^(1/12) − 1', 'mensal equivalente', 'de anual para mensal'],
     ['nominal ÷ períodos', 'taxa efetiva do período', 'capitalização'], ['(1 + ap) = (1 + real)(1 + inf)', 'taxa real (Fisher)', 'tirar a inflação']],
@@ -380,7 +399,7 @@ topic({ id: 'vpl', mod: 'm6', title: 'Análise de investimentos: VPL, payback e 
     const pv = r2(soma(Array.from({ length: n }, (_, t) => fc / Math.pow(1 + i, t + 1)))), vpl = r2(pv - I);
     if (L === 3) { const f = money(R, 2000, 50000, 500), t = R.i(1, 4), v = r2(f / Math.pow(1 + i, t)); return { html: `Valor presente de ${brl(f)} recebidos daqui a ${t} ano(s), com TMA de ${num(i * 100)}% a.a.?`, ans: A.num(v), hint: 'FC ÷ (1 + i)ᵗ.', steps: [`${brl(f)} ÷ ${num(Math.pow(1 + i, t), 6)} = <b>${brl(v)}</b>`] }; }
     if (L === 4) return { html: `Investimento ${brl(I)}; ${n} fluxos anuais de ${brl(fc)}; TMA ${num(i * 100)}% a.a. Qual o VPL? (negativo com −)`, ans: A.num(vpl), hint: 'Traga cada fluxo a valor presente, some e tire o investimento.', steps: Array.from({ length: n }, (_, t) => `Ano ${t + 1}: ${brl(fc)} ÷ ${num(Math.pow(1 + i, t + 1), 6)} = ${brl(r2(fc / Math.pow(1 + i, t + 1)))}`).concat([`Soma = ${brl(pv)}`, `VPL = ${brl(pv)} − ${brl(I)} = <b>${brl(vpl)}</b>`]) };
-    const tir = R.pick([5, 8, 10, 12, 15, 20, 25]), t = R.pick([1, 2]), Iv = R.pick([10000, 20000, 40000, 50000]), F = r2(Iv * Math.pow(1 + tir / 100, t));
+    const tir = R.i(3, 30), t = R.pick([1, 2]), Iv = R.pick([10000, 15000, 20000, 25000, 40000, 50000, 80000, 100000]), F = r2(Iv * Math.pow(1 + tir / 100, t));
     return { html: `Projeto: investe ${brl(Iv)} hoje e recebe ${brl(F)} daqui a ${t} ano(s). Qual a TIR (% a.a.)?`, ans: A.num(tir), hint: '(1 + TIR)ᵗ = F ÷ I.', steps: [`F ÷ I = ${num(F / Iv, 4)}`, `TIR = ${t === 1 ? `${num(F / Iv, 4)} − 1` : `√${num(F / Iv, 4)} − 1`} = <b>${tir}%</b>`] };
   },
   guia: { f: [['VPL = −I + Σ FCₜ/(1 + i)ᵗ', 'valor presente líquido', 'VPL > 0 → aceita'], ['FC ÷ (1 + i)ᵗ', 'valor presente de um fluxo', 'trazer para hoje'], ['I ÷ FC anual', 'payback simples (fluxos iguais)', 'tempo de retorno'],
