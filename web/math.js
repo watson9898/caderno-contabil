@@ -210,7 +210,13 @@ function close(u, v, src) {
 function checkNum(src, v) {
   if (!String(src).trim()) return { ok: false, msg: 'Preencha a resposta.' };
   let u; try { u = evalNum(src); } catch (err) { return { ok: false, msg: 'Não entendi: ' + err.message }; }
-  return { ok: close(u, v, src) };
+  if (close(u, v, src)) return { ok: true };
+  // Se digitou decimal de 3 casas com ponto sem "R$" nem vírgula (ex.: "2.439"), normMoney tratou como milhar.
+  if (Math.abs(v) < 1000 && /^\s*[+-]?\d{1,3}\.\d{3}\s*$/.test(src)) {
+    const uDec = parseFloat(String(src).trim());
+    if (close(uDec, v, src)) return { ok: true };
+  }
+  return { ok: false };
 }
 // compara expressões em vários pontos. anti=true: aceita diferença por constante (+C)
 function checkExpr(src, correct, vars = ['x'], anti = false, domain = [0.35, 2.6]) {

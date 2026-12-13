@@ -41,13 +41,13 @@ const pct = (x, d = 2) => num(x, d) + '%';
 const money = (R, lo, hi, step = 100) => R.i(Math.ceil(lo / step), Math.floor(hi / step)) * step;
 // tabela simples: linhas [rótulo, valor]
 function tab(rows, head) {
-  return `<table class="tbl">${head ? `<tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>` : ''}${rows.map(r => `<tr>${r.map((c, k) => `<td${k ? ' class="v"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+  return `<div class="tbl-wrap"><table class="tbl">${head ? `<tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>` : ''}${rows.map(r => `<tr>${r.map((c, k) => `<td${k ? ' class="v"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
 }
 // razonete (conta T)
 function razonete(nome, deb, cred) {
   const n = Math.max(deb.length, cred.length, 1);
   let rows = ''; for (let k = 0; k < n; k++) rows += `<tr><td>${deb[k] != null ? brl(deb[k]) : ''}</td><td>${cred[k] != null ? brl(cred[k]) : ''}</td></tr>`;
-  return `<table class="tconta"><tr><th colspan="2">${nome}</th></tr><tr class="dc"><td>Débito</td><td>Crédito</td></tr>${rows}</table>`;
+  return `<div class="tbl-wrap"><table class="tconta"><tr><th colspan="2">${nome}</th></tr><tr class="dc"><td>Débito</td><td>Crédito</td></tr>${rows}</table></div>`;
 }
 const soma = a => a.reduce((s, x) => s + x, 0);
 

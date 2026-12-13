@@ -1,5 +1,5 @@
 // Cache do app: abre rapido e funciona sem internet. Suba VERSION a cada publicacao.
-const VERSION = 'caderno-contabil-v2';
+const VERSION = 'caderno-contabil-v3';
 const SHELL = ["./", "app.js", "base.js", "banco.js", "conteudo1.js", "conteudo2.js", "conteudo3.js", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon.svg", "manifest.webmanifest", "math.js", "style.css"];
 
 self.addEventListener('install', e => {

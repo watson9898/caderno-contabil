@@ -48,11 +48,13 @@ function viewWelcome() {
 // ---------- tela: sumário ----------
 function viewHome() {
   const done = totalDone(), max = TOPICS.length * LEVELS; const pct = Math.round(done / max * 100);
-  let html = `<div class="sheet margin"><h2>Olá, ${esc(S.name)}!</h2>
+  const lastIdx = S.last ? tIndex(S.last.id) : -1;
+  const lastTopic = lastIdx >= 0 ? TOPICS[lastIdx] : null;
+  let html = `<div class="sheet margin"><h1 class="page-h">Olá, ${esc(S.name)}!</h1>
     <div class="row small muted" style="margin-bottom:6px">Progresso geral: ${done} de ${max} níveis (${pct}%)</div>
     <div class="progressbar"><i style="width:${pct}%"></i></div>
     <div style="margin-top:8px"><span class="stat">acertos <b>${S.stats.ok}</b></span><span class="stat">erros <b>${S.stats.err}</b></span><span class="stat">ajudas <b>${S.stats.help}</b></span></div>
-    <div class="actions">${S.last ? `<button class="btn primary" id="cont">▶ Continuar: ${esc(TOPICS[tIndex(S.last.id)].title)} · nível ${S.last.lv}</button>` : `<button class="btn primary" id="cont">▶ Começar pela primeira lição</button>`}
+    <div class="actions">${lastTopic ? `<button class="btn primary" id="cont">▶ Continuar: ${esc(lastTopic.title)} · nível ${S.last.lv}</button>` : `<button class="btn primary" id="cont">▶ Começar pela primeira lição</button>`}
     <button class="btn ghost" id="how">Como funciona</button></div></div>`;
   for (const m of MODULES) {
     html += `<div class="mod-h">${m.title}</div>`;
@@ -64,8 +66,8 @@ function viewHome() {
   }
   $('#app').innerHTML = html;
   document.querySelectorAll('.topic').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (isUnlocked(i)) go(viewTopic, i); else lockedModal(i); });
-  $('#cont').onclick = () => { if (S.last) { const i = tIndex(S.last.id); go(viewTopic, i); go(viewPractice, i, S.last.lv); } else go(viewTopic, 0); };
-  $('#how').onclick = () => openModal(`<h3>Como funciona</h3><ol class="small">
+  $('#cont').onclick = () => { if (lastTopic) { go(viewTopic, lastIdx); go(viewPractice, lastIdx, S.last.lv); } else go(viewTopic, 0); };
+  $('#how').onclick = () => openModal(`<h2>Como funciona</h2><ol class="small">
     <li>Cada tópico tem <b>5 níveis</b>. Acerte <b>${NEED}</b> questões para concluir um nível.</li>
     <li>Concluindo o <b>nível ${UNLOCK_AT}</b> de um tópico, o próximo tópico é liberado.</li>
     <li>As questões são geradas na hora — são <b>milhares</b>, nunca acabam.</li>
@@ -82,7 +84,7 @@ function viewHome() {
 
 function lockedModal(i) {
   const t = TOPICS[i], prev = TOPICS[i - 1];
-  openModal(`<h3>🔒 ${esc(t.title)}</h3><p>Para liberar, conclua o nível ${UNLOCK_AT} de <b>${esc(prev.title)}</b>.</p>
+  openModal(`<h2>🔒 ${esc(t.title)}</h2><p>Para liberar, conclua o nível ${UNLOCK_AT} de <b>${esc(prev.title)}</b>.</p>
     <p class="small muted">Já domina este assunto? Faça a prova de nivelamento: 5 questões do nível 3, sem ajuda. Acertando 4, o tópico é liberado direto no nível 3.</p>
     <div class="actions"><button class="btn primary" id="mTest">Fazer a prova</button><button class="btn" id="mLesson">Só ler a lição</button><button class="btn ghost" onclick="closeModal()">Voltar</button></div>`);
   $('#mTest').onclick = () => { closeModal(); go(viewPractice, i, 3, 'prova'); };
@@ -97,10 +99,10 @@ function viewTopic(i, readOnly) {
     const avail = un && L <= p.lv + 1; const done = L <= p.lv;
     lv += `<button class="btn ${L === p.lv + 1 && avail ? 'primary' : ''}" data-l="${L}" ${avail ? '' : 'disabled'}>${done ? '✓ ' : ''}${L}</button>`;
   }
-  $('#app').innerHTML = `<div class="sheet margin"><div class="small muted">Tópico ${i + 1} · ${MODULES.find(m => m.id === t.mod).title}</div><h2>${esc(t.title)}</h2>
+  $('#app').innerHTML = `<div class="sheet margin"><div class="small muted">Tópico ${i + 1} · ${MODULES.find(m => m.id === t.mod).title}</div><h1 class="page-h">${esc(t.title)}</h1>
     <div class="lesson">${t.lesson}</div></div>
     ${guideSheet(t)}
-    <div class="sheet"><h3>Praticar</h3><p class="small muted">Escolha o nível (cada um pede ${NEED} acertos). ${p.lv >= LEVELS ? 'Tópico completo — pode treinar à vontade!' : ''}</p>
+    <div class="sheet"><h2>Praticar</h2><p class="small muted">Escolha o nível (cada um pede ${NEED} acertos). ${p.lv >= LEVELS ? 'Tópico completo — pode treinar à vontade!' : ''}</p>
     <div class="levels">${lv}</div>
     <div class="actions"><button class="btn ghost" id="exemplo">Ver um exemplo resolvido</button><button class="btn ghost" id="voltar">← Sumário</button></div></div>`;
   document.querySelectorAll('.levels .btn').forEach(b => b.onclick = () => go(viewPractice, i, +b.dataset.l));
@@ -108,7 +110,7 @@ function viewTopic(i, readOnly) {
   if ($('#gForm')) { $('#gForm').onclick = () => openForm(t); $('#gMemo').onclick = () => openMemo(t); }
   $('#exemplo').onclick = () => {
     const q = t.gen(Math.max(1, Math.min(p.lv + 1, LEVELS)), makeRng(Date.now() >>> 0));
-    openModal(`<h3>Exemplo resolvido</h3><div class="prompt">${q.html}</div>${q.graph || q.ans.t === 'draw' ? '<canvas class="plot" id="exPlot" width="400" height="400"></canvas>' : ''}
+    openModal(`<h2>Exemplo resolvido</h2><div class="prompt">${q.html}</div>${q.graph || q.ans.t === 'draw' ? '<canvas class="plot" id="exPlot" width="400" height="400"></canvas>' : ''}
       <div class="help"><b>Resolução:</b><ol>${q.steps.map(s => `<li>${s}</li>`).join('')}</ol></div><div class="actions"><button class="btn primary" onclick="closeModal()">Fechar</button></div>`);
     if (q.graph || q.ans.t === 'draw') { const pl = new Plot($('#exPlot'), (q.graph || q.ans).view, false); (q.graph ? q.graph.fns : []).forEach(f => pl.fns.push(f)); if (q.ans.t === 'draw') pl.answer = q.ans.f; pl.draw(); }
   };
@@ -130,14 +132,14 @@ function viewPractice(i, L, mode) {
   const ptsHtml = prova ? `Prova ${sess.n + 1}/${sess.total} · acertos ${sess.ok}` : L !== p.lv + 1 ? '<span class="small muted">revisão</span>' : `<span class="pts">${Array.from({ length: NEED }, (_, k) => `<i class="${k < p.pts ? 'on' : ''}"></i>`).join('')}</span>`;
   const existing = S.notes.q.find(x => x.id === qid);
   $('#app').innerHTML = `<div class="sheet margin">
-    <div class="qhead"><button class="btn small ghost" id="bk">←</button><span class="t">${i + 1}. ${esc(t.title)} · nível ${L}${prova ? ' · PROVA' : ''}</span>${ptsHtml}</div>
+    <div class="qhead"><button class="btn small ghost" id="bk" aria-label="Voltar">←</button><h1 class="qtitle t">${i + 1}. ${esc(t.title)} · nível ${L}${prova ? ' · PROVA' : ''}</h1>${ptsHtml}</div>
     ${!prova && GUIA[t.id] ? `<div class="goal small muted">Objetivo do nível ${L}: ${GUIA[t.id].lv[L - 1][0]}</div>` : ''}
     <div class="prompt">${q.html}</div>
     ${q.graph && q.ans.t !== 'draw' ? '<div class="plotwrap"><canvas class="plot" id="gPlot" width="520" height="520"></canvas></div>' : ''}
     <div class="answer"><div class="alab">Sua resposta</div><div id="ans"></div></div>
     <div class="actions"><button class="btn primary" id="check">Conferir</button>${prova ? '' : '<button class="btn" id="help">Ajuda</button><button class="btn ghost" id="lesson">Lição</button>'}</div>
     ${prova || !GUIA[t.id] ? '' : '<div class="actions guide-act"><button class="btn small" id="start">🧭 Por onde começar?</button><button class="btn small" id="form">📋 Formulário</button><button class="btn small ghost" id="memo">🧠 Decorar</button></div>'}
-    <div id="fb"></div><div id="helpbox"></div></div>
+    <div id="fb" role="status" aria-live="polite"></div><div id="helpbox"></div></div>
     <div class="sheet"><label class="lbl" for="qnote">Como cheguei nesta resposta (anotação da questão)</label>
     <textarea id="qnote" class="ruled" rows="4" placeholder="Escreva seu raciocínio, a fórmula usada, onde errou…">${esc(existing ? existing.note : '')}</textarea>
     <div class="actions"><button class="btn small ghost" id="scrBtn">✍ Rascunho à mão</button></div><div id="scr"></div></div>`;
@@ -146,7 +148,7 @@ function viewPractice(i, L, mode) {
   renderAnswer(q.ans, q);
   $('#check').onclick = check;
   if (!prova && GUIA[t.id]) { $('#start').onclick = () => openStart(t, L); $('#form').onclick = () => openForm(t); $('#memo').onclick = () => openMemo(t); }
-  if (!prova) { $('#help').onclick = help; $('#lesson').onclick = () => openModal(`<h3>${esc(t.title)}</h3><div class="lesson">${t.lesson}</div><div class="actions"><button class="btn primary" onclick="closeModal()">Voltar à questão</button></div>`); }
+  if (!prova) { $('#help').onclick = help; $('#lesson').onclick = () => openModal(`<h2>${esc(t.title)}</h2><div class="lesson">${t.lesson}</div><div class="actions"><button class="btn primary" onclick="closeModal()">Voltar à questão</button></div>`); }
   const qn = $('#qnote'); let tmr; qn.oninput = () => { clearTimeout(tmr); tmr = setTimeout(() => saveQNote(qn.value), 400); };
   $('#scrBtn').onclick = toggleScratch;
 }
@@ -160,22 +162,22 @@ function saveQNote(text) {
 
 // ---------- campos de resposta ----------
 let lastInput = null;
-function cellInput(cls = '', ph = '') { return `<input class="cell ${cls}" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" placeholder="${ph}">`; }
+function cellInput(cls = '', ph = '', label = 'Resposta') { return `<input class="cell ${cls}" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" placeholder="${esc(ph)}" aria-label="${esc(label)}">`; }
 function renderAnswer(a, q) {
   const box = $('#ans'); let h = '';
   const keysNum = ['−', '+', '*', '/', ',', '(', ')', '^'];
   const keysExpr = ['x', '^', '²', '/', '(', ')', '√(', 'π', 'e^(', 'sen(', 'cos(', 'ln('];
-  if (a.t === 'num') h = `<span class="field">${a.lab || 'Resposta:'} ${cellInput()}</span>`;
-  else if (a.t === 'frac') h = `<span class="field">${a.lab || ''} <span class="fracbox">${cellInput('', 'num')}<span class="bar"></span>${cellInput('', 'den')}</span></span><div class="small muted">Inteiro? Deixe o de baixo vazio (ou 1). Negativo: sinal em cima.</div>`;
-  else if (a.t === 'fields') h = a.f.map(f => `<span class="field">${f.lab} ${cellInput()}</span>`).join('') + (a.unordered ? '<div class="small muted">A ordem não importa.</div>' : '');
-  else if (a.t === 'expr') { const vs = a.vars.join(', '); h = `<span class="field" style="display:flex">${a.lab || ''}</span>${cellInput('wide', `use ${vs}`)}<div class="preview" id="pv"></div>${a.anti ? '<div class="small muted">Não precisa escrever o "+ C".</div>' : ''}`; }
-  else if (a.t === 'mat') h = `<div class="matbox" style="grid-template-columns:repeat(${a.c},auto)">${Array.from({ length: a.r * a.c }, () => cellInput()).join('')}</div>`;
+  if (a.t === 'num') h = `<span class="field">${a.lab || 'Resposta:'} ${cellInput('', '', stripTags(a.lab || 'Resposta'))}</span>`;
+  else if (a.t === 'frac') h = `<span class="field">${a.lab || ''} <span class="fracbox">${cellInput('', 'num', 'Numerador')}<span class="bar"></span>${cellInput('', 'den', 'Denominador')}</span></span><div class="small muted">Inteiro? Deixe o de baixo vazio (ou 1). Negativo: sinal em cima.</div>`;
+  else if (a.t === 'fields') h = a.f.map(f => `<span class="field">${f.lab} ${cellInput('', '', stripTags(f.lab || 'Valor'))}</span>`).join('') + (a.unordered ? '<div class="small muted">A ordem não importa.</div>' : '');
+  else if (a.t === 'expr') { const vs = a.vars.join(', '); h = `<span class="field" style="display:flex">${a.lab || ''}</span>${cellInput('wide', `use ${vs}`, stripTags(a.lab || `Expressão em ${vs}`))}<div class="preview" id="pv"></div>${a.anti ? '<div class="small muted">Não precisa escrever o "+ C".</div>' : ''}`; }
+  else if (a.t === 'mat') h = `<div class="matbox" style="grid-template-columns:repeat(${a.c},auto)">${Array.from({ length: a.r * a.c }, (_, k) => cellInput('', '', `Elemento linha ${Math.floor(k / a.c) + 1}, coluna ${(k % a.c) + 1}`)).join('')}</div>`;
   else if (a.t === 'choice') h = `<div class="choices">${a.o.map((o, k) => `<button class="choice" data-k="${k}">${o}</button>`).join('')}</div>`;
   else if (a.t === 'draw') h = `<canvas class="plot" id="dPlot" width="520" height="520"></canvas>
     <div class="tools"><button class="btn small on" data-tool="line">／ Reta (2 toques)</button><button class="btn small" data-tool="pen">✎ Caneta (curva)</button><button class="btn small" id="undo">↶ Desfazer</button><button class="btn small" id="clr">Limpar</button></div>
     <div class="small muted">Reta: toque em dois pontos (encaixa na grade). Curva: arraste o dedo de uma ponta à outra.</div>`;
   const keys = a.t === 'expr' ? keysExpr.map(k => k === 'x' && a.vars[0] !== 'x' ? a.vars[0] : k) : keysNum;
-  if (['num', 'frac', 'fields', 'expr', 'mat'].includes(a.t)) h += `<div class="keys">${keys.map(k => `<button data-k="${esc(k)}">${k === '√(' ? '√' : k === 'e^(' ? 'eˣ' : k === '*' ? '×' : k}</button>`).join('')}<button data-k="⌫">⌫</button></div>`;
+  if (['num', 'frac', 'fields', 'expr', 'mat'].includes(a.t)) h += `<div class="keys">${keys.map(k => `<button type="button" data-k="${esc(k)}">${k === '√(' ? '√' : k === 'e^(' ? 'eˣ' : k === '*' ? '×' : k}</button>`).join('')}<button type="button" data-k="⌫" aria-label="Apagar">⌫</button></div>`;
   box.innerHTML = h;
   box.querySelectorAll('input.cell').forEach((el, k) => {
     el.onfocus = () => (lastInput = el);
@@ -197,7 +199,7 @@ function renderAnswer(a, q) {
 }
 function insertKey(k) {
   const el = lastInput; if (!el) return;
-  if (k === '⌫') { const s = el.selectionStart, e2 = el.selectionEnd; if (s === e2 && s > 0) { el.value = el.value.slice(0, s - 1) + el.value.slice(e2); el.setSelectionRange(s - 1, s - 1); } else { el.value = el.value.slice(0, s) + el.value.slice(e2); el.setSelectionRange(s, s); } }
+  if (k === '⌫') { const s = el.selectionStart ?? el.value.length, e2 = el.selectionEnd ?? el.value.length; if (s === e2 && s > 0) { el.value = el.value.slice(0, s - 1) + el.value.slice(e2); el.setSelectionRange(s - 1, s - 1); } else { el.value = el.value.slice(0, s) + el.value.slice(e2); el.setSelectionRange(s, s); } }
   else { const ins = k === '−' ? '-' : k; const s = el.selectionStart ?? el.value.length, e2 = el.selectionEnd ?? el.value.length; el.value = el.value.slice(0, s) + ins + el.value.slice(e2); el.setSelectionRange(s + ins.length, s + ins.length); }
   el.dispatchEvent(new Event('input')); el.focus();
 }
@@ -216,9 +218,9 @@ function grade() {
   if (a.t === 'num') return checkNum(v[0], a.v);
   if (a.t === 'fields') {
     if (v.some(x => !x)) return { ok: false, msg: 'Preencha todos os quadradinhos.' };
-    let vals; try { vals = v.map(evalNum); } catch (e) { return { ok: false, msg: 'Não entendi: ' + e.message }; }
-    if (!a.unordered) { const bad = a.f.findIndex((f, k) => !close(vals[k], f.v, v[k])); return bad < 0 ? { ok: true } : { ok: false, msg: a.f.length > 1 ? `Confira: ${stripTags(a.f[bad].lab)}` : '' }; }
-    const rest = a.f.map(f => f.v); for (let k = 0; k < vals.length; k++) { const j = rest.findIndex(r => close(vals[k], r, v[k])); if (j < 0) return { ok: false }; rest.splice(j, 1); } return { ok: true };
+    try { v.forEach(evalNum); } catch (e) { return { ok: false, msg: 'Não entendi: ' + e.message }; }
+    if (!a.unordered) { const bad = a.f.findIndex((f, k) => !checkNum(v[k], f.v).ok); return bad < 0 ? { ok: true } : { ok: false, msg: a.f.length > 1 ? `Confira: ${stripTags(a.f[bad].lab)}` : '' }; }
+    const rest = a.f.map(f => f.v); for (let k = 0; k < v.length; k++) { const j = rest.findIndex(r => checkNum(v[k], r).ok); if (j < 0) return { ok: false }; rest.splice(j, 1); } return { ok: true };
   }
   if (a.t === 'frac') {
     let [ns, ds] = v; if (!ns) return { ok: false, msg: 'Escreva o numerador.' };
@@ -313,7 +315,7 @@ const FORM_COMO = `<ol class="small"><li><b>Descubra o que a questão pede</b>: 
 function guideSheet(t) {
   const g = GUIA[t.id]; if (!g) return '';
   const best = S.memo && S.memo[t.id];
-  return `<div class="sheet"><h3>Guia de estudo</h3>
+  return `<div class="sheet"><h2>Guia de estudo</h2>
     <p class="small muted">Use o formulário como consulta e os cartões para decorar. Em cada questão, o botão <b>Por onde começar?</b> mostra o roteiro do nível.</p>
     <div class="actions"><button class="btn" id="gForm">📋 Formulário e como usar</button><button class="btn ghost" id="gMemo">🧠 Decorar (${g.f.length} cartões)${best ? ` · melhor ${best}/${g.f.length}` : ''}</button></div>
     <div class="lbl" style="margin-top:12px">O que você aprende em cada nível</div>
@@ -324,14 +326,14 @@ function formRows(g) {
 }
 function openForm(t) {
   const g = GUIA[t.id];
-  openModal(`<h3>📋 Formulário · ${esc(t.title)}</h3>${formRows(g)}
-    <h4>Como usar o formulário</h4>${FORM_COMO}<p class="small"><b>Neste tópico:</b> ${g.how}</p>
+  openModal(`<h2>📋 Formulário · ${esc(t.title)}</h2>${formRows(g)}
+    <h3>Como usar o formulário</h3>${FORM_COMO}<p class="small"><b>Neste tópico:</b> ${g.how}</p>
     <div class="actions"><button class="btn" id="fMemo">🧠 Treinar para decorar</button><button class="btn primary" onclick="closeModal()">Fechar</button></div>`);
   $('#fMemo').onclick = () => openMemo(t);
 }
 function openStart(t, L) {
   const [goal, steps] = GUIA[t.id].lv[L - 1];
-  openModal(`<h3>🧭 Por onde começar? · nível ${L}</h3><p><b>Objetivo:</b> ${goal}</p>
+  openModal(`<h2>🧭 Por onde começar? · nível ${L}</h2><p><b>Objetivo:</b> ${goal}</p>
     <div class="help"><b>Roteiro:</b><ol>${steps.split('|').map(s => `<li>${s}</li>`).join('')}</ol></div>
     <p class="small muted">Ainda travado? Abra o <b>Formulário</b> para achar a fórmula certa, ou toque em <b>Ajuda</b> para uma dica com os números desta questão.</p>
     <div class="actions"><button class="btn" id="sForm">📋 Formulário</button><button class="btn primary" onclick="closeModal()">Voltar à questão</button></div>`);
@@ -342,12 +344,12 @@ function openMemo(t) {
   const card = () => {
     if (k >= order.length) {
       S.memo = S.memo || {}; if (!S.memo[t.id] || ok > S.memo[t.id]) { S.memo[t.id] = ok; save(); }
-      openModal(`<h3>🧠 Decorar · resultado</h3><div class="big">${ok} de ${order.length}</div><p style="text-align:center">${ok === order.length ? 'Você lembrou de todas!' : 'Treine de novo até lembrar de todas. Os erros de hoje são os acertos de amanhã.'}</p>
+      openModal(`<h2>🧠 Decorar · resultado</h2><div class="big">${ok} de ${order.length}</div><p style="text-align:center">${ok === order.length ? 'Você lembrou de todas!' : 'Treine de novo até lembrar de todas. Os erros de hoje são os acertos de amanhã.'}</p>
         <div class="actions" style="justify-content:center"><button class="btn primary" id="mAgain">Treinar de novo</button><button class="btn" id="mForm">Ver formulário</button><button class="btn ghost" onclick="closeModal()">Fechar</button></div>`);
       $('#mAgain').onclick = () => openMemo(t); $('#mForm').onclick = () => openForm(t); return;
     }
     const [l, r, u] = g.f[order[k]];
-    openModal(`<h3>🧠 Decorar · ${k + 1}/${order.length}</h3><p class="small muted">Tente lembrar o resultado antes de virar o cartão. Fale em voz alta ou escreva no rascunho.</p>
+    openModal(`<h2>🧠 Decorar · ${k + 1}/${order.length}</h2><p class="small muted">Tente lembrar o resultado antes de virar o cartão. Fale em voz alta ou escreva no rascunho.</p>
       <div class="flash"><div class="fl">${l}</div><div class="farr">→ ?</div><div id="fBack" class="hidden"><div class="fr2">${r}</div>${u ? `<div class="fu">${u}</div>` : ''}</div></div>
       <div class="actions" id="fBtns"><button class="btn primary" id="fShow">Virar cartão</button><button class="btn ghost" onclick="closeModal()">Sair</button></div>`);
     $('#fShow').onclick = () => { $('#fBack').classList.remove('hidden'); $('#fBtns').innerHTML = '<button class="btn" id="fNo">Não lembrei</button><button class="btn primary" id="fYes">Lembrei</button>'; $('#fNo').onclick = () => { k++; card(); }; $('#fYes').onclick = () => { ok++; k++; card(); }; };
@@ -445,9 +447,19 @@ class Plot {
 }
 
 // ---------- anotações ----------
+let notesReturnEl = null;
 function toggleNotes(open) {
-  const d = $('#notes'); const o = open ?? !d.classList.contains('open'); d.classList.toggle('open', o); d.setAttribute('aria-hidden', !o);
-  if (o) { $('#notesGeral').value = S.notes.geral || ''; notesShown = NOTES_PAGE; $('#notesList').innerHTML = ''; requestAnimationFrame(() => setTimeout(renderNotesList, 0)); }
+  const d = $('#notes'); const o = open ?? !d.classList.contains('open');
+  if (o && !d.classList.contains('open')) notesReturnEl = document.activeElement;
+  d.classList.toggle('open', o); d.setAttribute('aria-hidden', String(!o)); d.inert = !o;
+  $('#topbar').inert = o; $('#app').inert = o;
+  if (o) {
+    $('#notesGeral').value = S.notes.geral || ''; notesShown = NOTES_PAGE; $('#notesList').innerHTML = '';
+    requestAnimationFrame(() => { $('#notesGeral').focus({ preventScroll: true }); setTimeout(renderNotesList, 0); });
+  } else if (notesReturnEl && notesReturnEl.isConnected && typeof notesReturnEl.focus === 'function') {
+    const ret = notesReturnEl; notesReturnEl = null;
+    requestAnimationFrame(() => ret.focus({ preventScroll: true }));
+  }
 }
 // mostra as anotações em páginas de 25 (abrir com centenas de notas era lento)
 const NOTES_PAGE = 25; let notesShown = NOTES_PAGE;
@@ -468,8 +480,29 @@ window.addEventListener('pagehide', () => { if (saveTimer) { clearTimeout(saveTi
 document.addEventListener('visibilitychange', () => { if (document.hidden && saveTimer) { clearTimeout(saveTimer); save(); } });
 
 // ---------- modal / tema / topo ----------
-function openModal(h) { $('#modalC').innerHTML = h; $('#modal').classList.remove('hidden'); }
-function closeModal() { $('#modal').classList.add('hidden'); $('#modalC').innerHTML = ''; }
+let modalReturnEl = null;
+function openModal(h) {
+  const m = $('#modal');
+  if (m.classList.contains('hidden')) modalReturnEl = document.activeElement;
+  const mc = $('#modalC');
+  mc.innerHTML = h;
+  const tit = mc.querySelector('h2, h3');
+  if (tit) { tit.id = tit.id || 'modalTit'; m.setAttribute('aria-labelledby', tit.id); m.removeAttribute('aria-label'); }
+  else { m.removeAttribute('aria-labelledby'); m.setAttribute('aria-label', 'Janela'); }
+  m.classList.remove('hidden');
+  $('#topbar').inert = true; $('#app').inert = true; $('#notes').inert = true;
+  requestAnimationFrame(() => { if (!mc.contains(document.activeElement)) mc.focus({ preventScroll: true }); });
+}
+function closeModal() {
+  const m = $('#modal'); if (m.classList.contains('hidden')) return;
+  m.classList.add('hidden'); $('#modalC').innerHTML = '';
+  const notesOpen = $('#notes').classList.contains('open');
+  $('#topbar').inert = notesOpen; $('#app').inert = notesOpen; $('#notes').inert = !notesOpen;
+  if (modalReturnEl && modalReturnEl.isConnected && typeof modalReturnEl.focus === 'function') {
+    const ret = modalReturnEl; modalReturnEl = null;
+    requestAnimationFrame(() => ret.focus({ preventScroll: true }));
+  }
+}
 window.closeModal = closeModal;
 function applyTheme() { document.body.classList.toggle('dark', S.theme === 'dark'); document.querySelector('meta[name=theme-color]').content = S.theme === 'dark' ? '#121212' : '#fbfbf7'; if (cur && cur.plot) cur.plot.draw(); }
 function updateTop() { $('#who').textContent = S.name ? `${S.name} · ${totalDone()} níveis concluídos` : 'Contabilidade: teoria e cálculo'; }
@@ -482,7 +515,7 @@ $('#btnNotesClose').onclick = () => toggleNotes(false);
 $('#notesGeral').oninput = e => { S.notes.geral = e.target.value; saveSoon(); };
 let searchTimer; $('#notesSearch').oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { notesShown = NOTES_PAGE; renderNotesList(); }, 200); };
 $('#modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') back(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && back()) e.preventDefault(); });
 const _save = save; save = function () { _save(); updateTop(); };
 applyTheme(); updateTop();
 if (S.name) home(); else viewWelcome();
